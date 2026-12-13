@@ -35,7 +35,7 @@ jobs:
           fetch-depth: 0
       - uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}  # docs/setup/claude-ci-token.md
           prompt: |
             Run a security review of ${{ github.event_name == 'pull_request' && 'this pull request''s diff' || 'the whole repository' }}.
             Read AGENTS.md and docs/adr/ first. Focus on: authentication and session handling
