@@ -7,15 +7,31 @@ on:
 permissions:
   contents: read
 
+# Same group as CI's database job: if it is still running when the PR closes, cleanup waits for it instead of
+# deleting the branch that job is about to recreate.
+concurrency:
+  group: pr-database-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
-  delete-branch:
-    name: Delete the PR's Neon branch
+  cleanup:
+    name: Delete the PR's database copy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - env:
+
+      - name: Delete the PR's Neon branch
+        env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-        run: |
-          neonctl branches delete "pr-${{ github.event.pull_request.number }}" \
-            --project-id "${{ vars.NEON_PROJECT_ID }}" || echo "No branch to delete"
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          BRANCH: pr-${{ github.event.pull_request.number }}
+        run: scripts/ci-cleanup.sh neon "$BRANCH"
+
+      - name: Remove the preview's DATABASE_URL for this Git branch
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}   # through env: a branch name is user input
+        run: scripts/ci-cleanup.sh vercel "$HEAD_REF"

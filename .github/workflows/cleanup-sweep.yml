@@ -1,0 +1,33 @@
+name: Weekly cleanup
+
+# Safety net for PR cleanup: removes any database copy or preview DATABASE_URL left behind by a closed pull request
+# (a failed or cancelled cleanup run, a secret that had expired at the time).
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: cleanup-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Remove leftovers of closed pull requests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Sweep Neon branches and Vercel variables
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+        run: scripts/ci-cleanup.sh sweep
