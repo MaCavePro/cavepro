@@ -7,7 +7,7 @@ allowed-tools: Bash(gh secret list:*), Bash(gh run list:*), Bash(gh run view:*),
 # Renew the Claude token used by CI
 
 `claude-review.yml` and `security-scan.yml` authenticate with the repo secret `CLAUDE_CODE_OAUTH_TOKEN`, generated
-from a Claude Pro or Max subscription. Human documentation: `docs/setup/claude-ci-token.md`.
+from a Claude Pro or Max subscription. The token is valid for one year. Human documentation: `docs/setup/claude-ci-token.md`.
 
 Speak to the user in plain French. They may not be technical.
 
@@ -49,5 +49,5 @@ Wait until they say it is done.
 2. Re-run the most recent `claude-review.yml` run on an open pull request (`gh pr list -R MaCavePro/cavepro`,
    `gh run list … --workflow claude-review.yml`, then `gh run rerun <id> -R MaCavePro/cavepro`). Wait for it to
    finish and read its result. If there is no open pull request, say that the token will be tested on the next one.
-3. Tell the user in one or two sentences whether the review works again, and remind them whose subscription now
-   pays for the reviews.
+3. Tell the user in one or two sentences whether the review works again, remind them whose subscription now
+   pays for the reviews, and give the expiry date: one year from today. Suggest a calendar reminder two weeks before.

@@ -13,6 +13,8 @@ elles ont aussi besoin d'un **jeton** rattaché à un abonnement Claude Pro ou M
 
 - **Chaque relecture consomme l'abonnement** de la personne qui a créé le jeton, comme si elle utilisait Claude Code
   elle-même. Les jours chargés, la limite d'usage peut être atteinte : la vérification échoue, puis repasse plus tard.
+- **Le jeton est valable un an.** Notez la date de création dans votre agenda, avec un rappel deux semaines avant :
+  passé ce délai, les relectures échouent jusqu'au renouvellement.
 - **Le jeton est personnel.** Si son propriétaire quitte l'équipe ou résilie son abonnement, les relectures
   s'arrêtent : quelqu'un d'autre doit en créer un nouveau.
 - **Ne collez jamais le jeton** dans une conversation, un ticket, un fichier ou un message. Il ne va qu'à un seul
@@ -50,6 +52,7 @@ Depuis Claude Code, tapez `/refresh-claude-token` : Claude vous guide et vérifi
 
 ## Quand le renouveler
 
+- Chaque année, avant son expiration (un an après sa création).
 - La vérification **review** ou **security-scan** échoue avec un message d'authentification (`401`, `invalid`,
   `expired`, `OAuth`).
 - Le propriétaire du jeton change, ou change d'abonnement.
