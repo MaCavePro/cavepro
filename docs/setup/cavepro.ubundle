@@ -1,0 +1,12 @@
+{
+  "export_version": 3,
+  "packages": [
+    { "Id": "Git.Git", "Name": "Git", "Version": "", "Source": "winget", "ManagerName": "Winget" },
+    { "Id": "jdx.mise", "Name": "mise", "Version": "", "Source": "winget", "ManagerName": "Winget" },
+    { "Id": "Anthropic.ClaudeCode", "Name": "Claude Code", "Version": "", "Source": "winget", "ManagerName": "Winget" },
+    { "Id": "Microsoft.PowerShell", "Name": "PowerShell", "Version": "", "Source": "winget", "ManagerName": "Winget" },
+    { "Id": "Microsoft.WindowsTerminal", "Name": "Windows Terminal", "Version": "", "Source": "winget", "ManagerName": "Winget" },
+    { "Id": "Microsoft.VisualStudioCode", "Name": "Visual Studio Code", "Version": "", "Source": "winget", "ManagerName": "Winget" }
+  ],
+  "incompatible_packages": []
+}
