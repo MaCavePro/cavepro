@@ -1,0 +1,85 @@
+{
+  "common": {
+    "appName": "CavePro",
+    "tagline": "Gestion de cave pour restaurants",
+    "error": {
+      "title": "Une erreur est survenue",
+      "body": "L'équipe a été prévenue. Réessayez dans un instant."
+    },
+    "forbidden": "Action non autorisée",
+    "volume": {
+      "bottles": "{count, plural, one {# bouteille} other {# bouteilles}}",
+      "centilitres": "{count} cl"
+    },
+    "colour": {
+      "red": "Rouge",
+      "white": "Blanc",
+      "rose": "Rosé",
+      "orange": "Orange"
+    },
+    "nonVintage": "Non millésimé"
+  },
+  "cellar": {
+    "list": {
+      "title": "Ma cave",
+      "empty": "Aucune référence pour l'instant.",
+      "columns": {
+        "wine": "Vin",
+        "vintage": "Millésime",
+        "format": "Format",
+        "price": "Prix"
+      }
+    },
+    "wine": {
+      "create": {
+        "title": "Nouveau vin",
+        "producer": "Producteur",
+        "cuvee": "Cuvée",
+        "appellation": "Appellation",
+        "colour": "Couleur",
+        "submit": "Créer le vin"
+      }
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Connexion",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "submit": "Se connecter",
+      "failed": "E-mail ou mot de passe incorrect"
+    }
+  },
+  "bar": {
+    "home": {
+      "title": "Bar"
+    }
+  },
+  "backoffice": {
+    "home": {
+      "title": "Administration CavePro",
+      "body": "Espace réservé à l’équipe CavePro."
+    },
+    "forbidden": {
+      "body": "Accès réservé aux administrateurs CavePro."
+    },
+    "signIn": {
+      "title": "Connexion administrateur",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "code": "Code de l’application d’authentification",
+      "submit": "Continuer",
+      "verify": "Vérifier",
+      "failed": "Connexion refusée"
+    },
+    "setup2fa": {
+      "title": "Double authentification",
+      "body": "Obligatoire pour accéder à l’administration. Ajoutez ce lien dans votre application d’authentification, puis saisissez le code affiché.",
+      "password": "Mot de passe",
+      "enable": "Activer",
+      "code": "Code à 6 chiffres",
+      "verify": "Vérifier",
+      "failed": "Code invalide"
+    }
+  }
+}
