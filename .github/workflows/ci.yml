@@ -178,9 +178,11 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
           DATABASE_URL: ${{ steps.neon.outputs.url }}
           HEAD_REF: ${{ github.head_ref }}   # through env: a branch name is user input
+        # The CI checkout is not linked to a Vercel project: name it with --project (the team comes from
+        # VERCEL_ORG_ID). The URL goes through stdin, so it never appears on a command line.
         run: |
-          vercel env add DATABASE_URL --environment preview --git-branch "$HEAD_REF" \
-            --value "$DATABASE_URL" --sensitive --force --yes --token "$VERCEL_TOKEN"
+          printf '%s' "$DATABASE_URL" | vercel env add DATABASE_URL --project "$VERCEL_PROJECT_ID" \
+            --environment preview --git-branch "$HEAD_REF" --sensitive --force --yes --token "$VERCEL_TOKEN"
 
   preview-database:
     name: Shared preview database
