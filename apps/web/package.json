@@ -1,0 +1,47 @@
+{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "nx": {
+    "tags": ["type:app", "scope:web"]
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test",
+    "db:seed": "tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "@cavepro/auth": "workspace:*",
+    "@cavepro/db": "workspace:*",
+    "@cavepro/domain-bar": "workspace:*",
+    "@cavepro/domain-cellar": "workspace:*",
+    "@cavepro/domain-cocktails": "workspace:*",
+    "@cavepro/i18n": "workspace:*",
+    "@cavepro/platform": "workspace:*",
+    "@cavepro/ui": "workspace:*",
+    "@flags-sdk/vercel": "^1.6.3",
+    "@sentry/nextjs": "^11.27.0",
+    "botid": "^1.5.15",
+    "drizzle-orm": "^0.45.4",
+    "better-auth": "^1.7.30",
+    "flags": "^4.6.1",
+    "next": "16.5.1",
+    "next-intl": "^4.17.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.22.0"
+  }
+}
