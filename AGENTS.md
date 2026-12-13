@@ -81,7 +81,8 @@ never skip hooks with `HK=0` or `--no-verify`.
 `pnpm affected` (lint, types, tests and migration checks of what changed).
 CI then migrates and seeds the PR's Neon branch (`pr-<number>`), runs `pnpm test:isolation`, and Playwright on the
 Vercel preview. The AI reviewer posts a plain-French report for Jonathan; Bastien reviews CODEOWNERS paths.
-When the step pointing a preview at its database fails with 403 or an expired token, use `/refresh-vercel-token`.
+When a Neon step fails with 401, an invalid key or "Cannot run interactive auth in CI", use `/refresh-neon-key`.
+And when the step pointing a preview at its database fails with 403 or an expired token, use `/refresh-vercel-token`.
 
 ## MCP servers (`.mcp.json`, approved in `.claude/settings.json`)
 

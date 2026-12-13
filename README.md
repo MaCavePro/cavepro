@@ -37,7 +37,7 @@ pnpm dev                      # web on :3000, backoffice on :3001
 - **Vercel**: two projects from this repo, `cavepro-web` (root `apps/web`) and `cavepro-backoffice` (root `apps/backoffice`,
   its own domain). Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL` per environment; enable Bot Protection
   and BotID; create the module flags `module-cellar`, `module-bar`, `module-cocktails`. Add Jonathan to the team.
-- **GitHub**: secrets `NEON_API_KEY`, `ANTHROPIC_API_KEY`, `VERCEL_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
+- **GitHub**: secrets `NEON_API_KEY`([how to create and renew it](docs/setup/neon-ci-key.md)), `ANTHROPIC_API_KEY`, `VERCEL_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
   `PREVIEW_BETTER_AUTH_SECRET`, `SEED_PASSWORD`; variables `NEON_PROJECT_ID`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`.
   Label `security`. Protect `main`: require CI, CODEOWNERS review and one approval.
 - **Sentry**: `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_BACKOFFICE_PROJECT`, `SENTRY_AUTH_TOKEN` on Vercel; DSNs per app.
