@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "description": "Table name, plural snake_case (e.g. stock_lines)", "$default": { "$source": "argv", "index": 0 } },
+    "context": { "type": "string", "description": "Schema file in packages/db/src/schema (e.g. inventory)" }
+  },
+  "required": ["name", "context"]
+}

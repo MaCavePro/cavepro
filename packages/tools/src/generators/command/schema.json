@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "description": "Command in kebab-case (e.g. record-delivery)", "$default": { "$source": "argv", "index": 0 } },
+    "project": { "type": "string", "description": "Domain package (e.g. domain-cellar)" },
+    "resource": { "type": "string", "description": "Permission resource from platform/permissions.ts (e.g. stock)" },
+    "action": { "type": "string", "description": "Permission action (e.g. adjust)" }
+  },
+  "required": ["name", "project", "resource", "action"]
+}

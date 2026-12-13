@@ -1,0 +1,166 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "main",
+  "cli": {
+    "packageManager": "pnpm"
+  },
+  "neverConnectToCloud": true,
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals"
+    ],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/mise.toml",
+      "{workspaceRoot}/pnpm-lock.yaml"
+    ],
+    "production": [
+      "default",
+      "!{projectRoot}/**/*.test.ts",
+      "!{projectRoot}/tests/**/*",
+      "!{projectRoot}/e2e/**/*"
+    ],
+    "dbSchema": [
+      "{workspaceRoot}/packages/db/src/schema/**/*",
+      "{workspaceRoot}/packages/db/drizzle.config.ts"
+    ],
+    "migrations": [
+      "{workspaceRoot}/packages/db/migrations/**/*",
+      "{workspaceRoot}/.squawk.toml"
+    ]
+  },
+  "generators": {
+    "@cavepro/tools:table": {
+      "context": "inventory"
+    },
+    "@cavepro/tools:command": {
+      "project": "domain-cellar"
+    },
+    "@cavepro/tools:module": {}
+  },
+  "sync": {
+    "globalGenerators": [
+      "@cavepro/tools:sync-workspace-packages"
+    ],
+    "applyChanges": true
+  },
+  "targetDefaults": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "production",
+        "^production"
+      ],
+      "outputs": [
+        "{projectRoot}/.next"
+      ],
+      "syncGenerators": [
+        "@cavepro/tools:sync-workspace-packages"
+      ],
+      "cache": true
+    },
+    "dev": {
+      "continuous": true,
+      "syncGenerators": [
+        "@cavepro/tools:sync-workspace-packages"
+      ],
+      "cache": false
+    },
+    "start": {
+      "continuous": true,
+      "dependsOn": [
+        "build"
+      ],
+      "cache": false
+    },
+    "lint": {
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "cache": true
+    },
+    "typecheck": {
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "syncGenerators": [
+        "@cavepro/tools:sync-workspace-packages"
+      ],
+      "cache": true
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "cache": true
+    },
+    "test:isolation": {
+      "dependsOn": [
+        {
+          "projects": [
+            "@cavepro/db"
+          ],
+          "target": "db:migrate"
+        }
+      ],
+      "cache": false
+    },
+    "test:e2e": {
+      "cache": false
+    },
+    "db:generate": {
+      "inputs": [
+        "dbSchema"
+      ],
+      "cache": false
+    },
+    "db:migrate": {
+      "inputs": [
+        "migrations"
+      ],
+      "cache": false
+    },
+    "db:seed": {
+      "dependsOn": [
+        {
+          "projects": [
+            "@cavepro/db"
+          ],
+          "target": "db:migrate"
+        }
+      ],
+      "cache": false
+    },
+    "db:lint": {
+      "inputs": [
+        "migrations"
+      ],
+      "cache": true
+    },
+    "db:check": {
+      "inputs": [
+        "dbSchema",
+        "migrations"
+      ],
+      "cache": true
+    },
+    "db:studio": {
+      "continuous": true,
+      "cache": false
+    },
+    "auth:generate": {
+      "cache": false
+    },
+    "db:branch": {
+      "cache": false
+    }
+  },
+  "analytics": false
+}

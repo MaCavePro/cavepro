@@ -1,0 +1,83 @@
+// Git hooks for CavePro (https://hk.jdx.dev). hk comes from mise.toml; `pnpm install` installs the hooks.
+// pre-commit: fast checks on staged files, fixes applied and re-staged.
+// commit-msg: Conventional Commits with CavePro's scopes (see .claude/skills/commit/SKILL.md).
+// pre-push:   `pnpm affected` (lint, types, tests, migration checks of what changed).
+// Skip once, deliberately: `HK=0 git commit …`. CI runs the same checks, so skipping only delays the failure.
+amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Builtins.pkl"
+
+// Written by tools, never by hand: hygiene fixes would only create diffs the next generation reverts.
+// Hook commands never install dependencies: pnpm would re-resolve the lockfile against the stashed tree.
+local generated = List(
+  "pnpm-lock.yaml",
+  "packages/db/migrations/**",
+  "packages/db/src/schema/auth.ts",
+  "apps/*/workspace-packages.generated.ts",
+  "packages/ui/src/components/**"
+)
+
+local hygiene = new Mapping<String, Step> {
+  ["merge-conflict"] = Builtins.check_merge_conflict
+  ["private-key"] = Builtins.detect_private_key
+  ["large-files"] = Builtins.check_added_large_files
+  // Windows and macOS file systems ignore case: `Wine.ts` and `wine.ts` would collide on checkout.
+  ["case-conflict"] = Builtins.check_case_conflict
+  ["trailing-whitespace"] = (Builtins.trailing_whitespace) { exclude = generated }
+  ["newlines"] = (Builtins.newlines) { exclude = generated }
+  ["line-endings"] = (Builtins.mixed_line_ending) { exclude = generated }
+}
+
+local project = new Mapping<String, Step> {
+  ["eslint"] {
+    glob = List("**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs")
+    exclude = generated
+    check = "pnpm --config.verify-deps-before-run=false exec eslint --no-warn-ignored {{files}}"
+    fix = "pnpm --config.verify-deps-before-run=false exec eslint --no-warn-ignored --fix {{files}}"
+  }
+  ["env-files"] {
+    // .env.local holds the database password and auth secret; only .env.example belongs in git.
+    glob = List("**/.env", "**/.env.*")
+    exclude = List("**/.env.example")
+    check = "node -e \"console.error('Never commit .env files, only .env.example'); process.exit(1)\""
+  }
+  ["migrations"] {
+    glob = List("packages/db/migrations/*.sql")
+    check = "pnpm --config.verify-deps-before-run=false nx run @cavepro/db:db:lint"
+  }
+  ["workspace-sync"] {
+    // Adding a workspace dependency must update the generated transpilePackages lists.
+    glob = List("**/package.json")
+    check = "pnpm --config.verify-deps-before-run=false nx sync:check"
+  }
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      // Work happens on a branch and reaches main through a reviewed PR.
+      ["no-commit-to-main"] = Builtins.no_commit_to_branch
+      ...hygiene
+      ...project
+    }
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = (Builtins.check_conventional_commit) {
+        allowed_scopes = List(
+          "cellar", "bar", "cocktails", "auth", "db", "ui", "i18n",
+          "platform", "web", "backoffice", "tools", "infra", "deps"
+        )
+      }
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["affected"] { check = "pnpm affected" }
+    }
+  }
+  // `hk check` / `hk fix` by hand, and `hk check --all` in CI.
+  ["check"] { steps { ...hygiene; ...project } }
+  ["fix"] { fix = true; steps { ...hygiene; ...project } }
+}

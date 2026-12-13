@@ -1,0 +1,6 @@
+# LF everywhere, including Windows checkouts: lint, formatters and shell scripts expect it.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

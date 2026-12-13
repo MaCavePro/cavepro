@@ -1,0 +1,25 @@
+{
+  "generators": {
+    "table": {
+      "factory": "./src/generators/table/generator.ts",
+      "schema": "./src/generators/table/schema.json",
+      "description": "Tenant-scoped Drizzle table, migration and isolation test stub (ADR-009)"
+    },
+    "command": {
+      "factory": "./src/generators/command/generator.ts",
+      "schema": "./src/generators/command/schema.json",
+      "description": "Domain command with Zod input, permission and test (ADR-001, ADR-009)"
+    },
+    "module": {
+      "factory": "./src/generators/module/generator.ts",
+      "schema": "./src/generators/module/schema.json",
+      "description": "New domain package with its public entry point and entitlement flag (ADR-001)"
+    },
+    "sync-workspace-packages": {
+      "factory": "./src/generators/sync-workspace-packages/generator.ts",
+      "schema": "./src/generators/sync-workspace-packages/schema.json",
+      "description": "Sync generator: keeps each Next.js app's list of workspace packages to transpile up to date",
+      "hidden": true
+    }
+  }
+}

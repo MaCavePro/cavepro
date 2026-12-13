@@ -1,0 +1,4 @@
+# ADR-009: lock-safe, expand/contract migrations.
+# A deliberate contract step is annotated in the SQL with: -- squawk-ignore <rule>  (and reviewed by CODEOWNERS)
+excluded_rules = ["prefer-bigint-over-int", "prefer-bigint-over-smallint", "prefer-identity", "prefer-text-field"]
+assume_in_transaction = true

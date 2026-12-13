@@ -1,0 +1,10 @@
+# Exact pins. Renovate (renovate.json) opens and auto-merges minor and patch bumps; majors wait for review.
+[tools]
+hk = "2.16.0"
+neonctl = "9.3.2"
+node = "26.15.0"
+pnpm = "12.29.0"
+vercel = "69.1.0"
+
+[env]
+_.file = { path = ".env.local", redact = true }

@@ -1,0 +1,50 @@
+{
+  "name": "cavepro",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "dev": "nx run-many -t dev -p web backoffice",
+    "build": "nx run-many -t build",
+    "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test",
+    "affected": "nx affected -t lint typecheck test db:lint db:check",
+    "check": "nx run-many -t lint typecheck test db:lint db:check && nx sync:check",
+    "sync": "nx sync",
+    "projects": "nx show projects",
+    "test:isolation": "nx run-many -t test:isolation",
+    "test:e2e": "nx run web:test:e2e",
+    "db:generate": "nx run @cavepro/db:db:generate",
+    "db:branch": "nx run @cavepro/db:db:branch",
+    "db:migrate": "nx run @cavepro/db:db:migrate",
+    "db:seed": "nx run web:db:seed",
+    "db:lint": "nx run @cavepro/db:db:lint",
+    "db:check": "nx run @cavepro/db:db:check",
+    "db:studio": "nx run @cavepro/db:db:studio",
+    "auth:generate": "nx run @cavepro/auth:auth:generate",
+    "ui:add": "pnpm --filter @cavepro/ui exec shadcn add",
+    "g:table": "nx g @cavepro/tools:table",
+    "g:command": "nx g @cavepro/tools:command",
+    "g:module": "nx g @cavepro/tools:module",
+    "hooks": "hk check",
+    "hooks:fix": "hk fix"
+  },
+  "devDependencies": {
+    "@nx/devkit": "24.1.1",
+    "@nx/eslint-plugin": "24.1.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.1",
+    "fast-check": "^4.11.0",
+    "next": "16.5.1",
+    "nx": "24.1.1",
+    "squawk-cli": "^2.75.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
