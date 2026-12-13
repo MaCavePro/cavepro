@@ -1,0 +1,30 @@
+{
+  "name": "@cavepro/auth",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/auth-client.ts"
+  },
+  "nx": {
+    "tags": ["type:shared", "scope:platform"]
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "auth:generate": "auth generate --config auth-schema.config.ts --output ../db/src/schema/auth.ts --yes && node scripts/postgenerate.mjs"
+  },
+  "dependencies": {
+    "@cavepro/db": "workspace:*",
+    "@cavepro/platform": "workspace:*",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "auth": "1.7.30"
+  }
+}
