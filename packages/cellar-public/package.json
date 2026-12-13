@@ -1,0 +1,20 @@
+{
+  "name": "@cavepro/cellar-public",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "nx": {
+    "tags": ["type:domain", "scope:cellar-public"]
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@cavepro/domain-cellar": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
