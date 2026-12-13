@@ -62,3 +62,4 @@ infra/*.tfstate*
 
 # claude code (personal overrides; .claude/settings.json and .mcp.json are shared)
 .claude/settings.local.json
+.neon
