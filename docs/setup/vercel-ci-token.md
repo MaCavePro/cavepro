@@ -1,62 +1,70 @@
-# Jeton Vercel pour les vérifications automatiques
+# Jetons Vercel pour les vérifications automatiques
 
-Quand une pull request modifie la base de données, une vérification automatique crée une copie de la base pour
-cette PR, puis indique à l'aperçu Vercel de l'application web de l'utiliser. Pour parler à Vercel, elle a besoin de
-trois réglages dans GitHub :
+CavePro a deux applications, chacune dans son propre projet Vercel : l'application des restaurants (**web**) et
+l'administration CavePro (**backoffice**). Quand une pull request modifie la base de données, une vérification
+automatique crée une copie de la base pour cette PR, puis indique aux deux aperçus Vercel de l'utiliser. Pour parler
+à Vercel, elle a besoin de ces réglages dans GitHub :
 
 | Nom | Type | Contenu |
 | --- | --- | --- |
-| `VERCEL_TOKEN` | Secret | Un jeton Vercel **limité au projet de l'application web**, avec une date d'expiration |
 | `VERCEL_ORG_ID` | Variable (pas secrète) | L'identifiant de l'équipe Vercel, `team_…` |
-| `VERCEL_WEB_PROJECT_ID` | Variable (pas secrète) | L'identifiant du projet de l'application web, `prj_…` |
+| `VERCEL_WEB_PROJECT_ID` | Variable (pas secrète) | L'identifiant du projet web, `prj_…` |
+| `VERCEL_BACKOFFICE_PROJECT_ID` | Variable (pas secrète) | L'identifiant du projet backoffice, `prj_…` |
+| `VERCEL_WEB_TOKEN` | Secret | Un jeton Vercel **limité au projet web**, avec une date d'expiration |
+| `VERCEL_BACKOFFICE_TOKEN` | Secret | Un jeton Vercel **limité au projet backoffice**, avec une date d'expiration |
 
-Les tests de bout en bout utilisent aussi un quatrième réglage, `VERCEL_AUTOMATION_BYPASS_SECRET` : voir
+Les tests de bout en bout utilisent aussi `VERCEL_AUTOMATION_BYPASS_SECRET` : voir
 [plus bas](#secret-de-contournement-pour-les-tests).
 
 ## Bon à savoir
 
-- **Le jeton est limité au projet web.** Il ne peut rien faire sur l'administration ni sur les autres projets de
-  l'équipe, mais peut tout modifier dans le projet web, y compris ses variables : il ne va que dans le secret GitHub.
-- **Il expire au bout d'un an** (durée réglable). Notez la date que donne la commande et prévoyez un rappel deux
-  semaines avant.
-- **Le jeton est personnel** : il agit au nom de la personne qui l'a créé. Si elle quitte l'équipe Vercel, il cesse de
-  fonctionner ; quelqu'un d'autre doit en créer un nouveau.
-- **Ne collez jamais le jeton** dans une conversation, un ticket ou un fichier. Le script ci-dessous l'envoie
+- **Un jeton par application.** Chaque jeton ne peut agir que sur son propre projet : celui du web ne peut rien
+  faire sur l'administration, et inversement. Il peut en revanche tout modifier dans son projet, y compris ses
+  variables : il ne va que dans le secret GitHub.
+- **Ils expirent au bout d'un an** (durée réglable). Créez-les le même jour, notez la date que donne la commande et
+  prévoyez un rappel deux semaines avant.
+- **Les jetons sont personnels** : ils agissent au nom de la personne qui les a créés. Si elle quitte l'équipe
+  Vercel, ils cessent de fonctionner ; quelqu'un d'autre doit en créer de nouveaux.
+- **Ne collez jamais un jeton** dans une conversation, un ticket ou un fichier. Le script ci-dessous l'envoie
   directement de Vercel à GitHub, sans l'afficher ni l'écrire nulle part.
 
-## Créer ou renouveler le jeton
+## Créer ou renouveler les jetons
 
 Depuis Claude Code, tapez `/refresh-vercel-token` : Claude fait les étapes ci-dessous et vérifie le résultat.
 Sinon, à la main, dans le dossier du projet :
 
-1. Récupérez les deux identifiants :
+1. Récupérez les identifiants :
    - **équipe** : Vercel → l'équipe → **Settings** → **General** → **Team ID** (`team_…`) ;
-   - **projet web** : Vercel → le projet de l'application web → **Settings** → **General** → **Project ID** (`prj_…`).
+   - **chaque projet** : Vercel → le projet → **Settings** → **General** → **Project ID** (`prj_…`).
 2. Connectez-vous une fois si ce n'est pas déjà fait : `vercel login` et `gh auth login`.
-3. Lancez :
+3. Lancez la commande une fois par application :
 
    ```sh
-   node scripts/vercel-ci-token.mjs --team team_… --project prj_…
+   node scripts/vercel-ci-token.mjs --app web --team team_… --project prj_…
+   node scripts/vercel-ci-token.mjs --app backoffice --team team_… --project prj_…
    ```
 
-   Le script crée un jeton nommé `github-ci`, limité au projet web et valable un an (`--days 90` pour une durée plus
-   courte). Il le range dans le secret `VERCEL_TOKEN`, règle les deux variables, puis affiche la date d'expiration,
-   jamais le jeton.
-4. Vérifiez : `gh secret list -R MaCavePro/cavepro` doit montrer `VERCEL_TOKEN` mis à jour à l'instant.
-5. Supprimez l'ancien jeton, s'il y en a un : `vercel tokens list`, puis `vercel tokens revoke <id>` pour le plus
-   ancien nommé `github-ci`. Ce qui l'utilise encore cesse aussitôt de fonctionner.
+   Chaque commande crée un jeton nommé `github-ci-web` ou `github-ci-backoffice`, limité à ce projet et valable
+   un an (`--days 90` pour une durée plus courte). Elle le range dans `VERCEL_WEB_TOKEN` ou
+   `VERCEL_BACKOFFICE_TOKEN`, règle les variables, puis affiche la date d'expiration, jamais le jeton.
+4. Vérifiez : `gh secret list -R MaCavePro/cavepro` doit montrer les deux secrets mis à jour à l'instant.
+5. Supprimez les anciens jetons, s'il y en a : `vercel tokens list`, puis `vercel tokens revoke <id>` pour chaque
+   ancien `github-ci-web`, `github-ci-backoffice` ou `github-ci`. Ce qui les utilise encore cesse aussitôt de
+   fonctionner. L'ancien secret `VERCEL_TOKEN` ne sert plus : supprimez-le aussi
+   (`gh secret delete VERCEL_TOKEN -R MaCavePro/cavepro`).
 
-Sans terminal : Vercel → avatar → **Account Settings** → **Tokens** → **Create**. Choisissez l'équipe et le projet
-web, puis une date d'expiration. Collez ensuite le jeton dans GitHub (**Settings** → **Secrets and variables** →
-**Actions** → `VERCEL_TOKEN`), et réglez les deux variables au même endroit, onglet **Variables**.
+Sans terminal : Vercel → avatar → **Account Settings** → **Tokens** → **Create**, une fois par projet. Choisissez
+l'équipe et le projet, puis une date d'expiration. Collez chaque jeton dans GitHub (**Settings** → **Secrets and
+variables** → **Actions**) sous le nom ci-dessus, et réglez les variables au même endroit, onglet **Variables**.
 
-## Quand le renouveler
+## Quand les renouveler
 
-- Avant sa date d'expiration.
-- La vérification « Branch, migrate, seed, isolation tests » échoue à l'étape **Point the Vercel preview at this
-  branch** avec `403`, `invalid token`, `expired` ou `Not authorized`.
-- Son créateur quitte l'équipe Vercel, ou le projet web est recréé (nouvel identifiant `prj_…`).
-- Le jeton a pu être vu par quelqu'un d'autre : renouvelez-le et révoquez l'ancien immédiatement.
+- Avant leur date d'expiration.
+- La vérification « Branch, migrate, seed, isolation tests » échoue à l'étape **Point the Vercel previews at this
+  branch** avec `403`, `invalid token`, `expired` ou `Not authorized`. Le message dit quel projet est concerné.
+- Leur créateur quitte l'équipe Vercel, ou un projet est recréé (nouvel identifiant `prj_…` : renouvelez le jeton
+  de ce projet, qui met aussi la variable à jour).
+- Un jeton a pu être vu par quelqu'un d'autre : renouvelez-le et révoquez l'ancien immédiatement.
 
 ## Secret de contournement pour les tests
 

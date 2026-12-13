@@ -171,21 +171,34 @@ jobs:
         run: pnpm test:isolation
         env:
           DATABASE_URL: ${{ steps.neon.outputs.url }}
-      - name: Point the Vercel preview at this branch
+      - name: Point the Vercel previews at this branch
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          VERCEL_WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          VERCEL_WEB_TOKEN: ${{ secrets.VERCEL_WEB_TOKEN }}
+          VERCEL_BACKOFFICE_PROJECT_ID: ${{ vars.VERCEL_BACKOFFICE_PROJECT_ID }}
+          VERCEL_BACKOFFICE_TOKEN: ${{ secrets.VERCEL_BACKOFFICE_TOKEN }}
           DATABASE_URL: ${{ steps.neon.outputs.url }}
           HEAD_REF: ${{ github.head_ref }}   # through env: a branch name is user input
-        # The CI checkout is not linked to a Vercel project: name it with --project (the team comes from
-        # VERCEL_ORG_ID). The URL goes through stdin, so it never appears on a command line.
+        # Both apps read DATABASE_URL, so both previews of this Git branch use the PR's database copy.
+        # Each Vercel project has its own token, limited to it (docs/setup/vercel-ci-token.md).
+        # The CI checkout is not linked to a Vercel project: the ids are passed explicitly, and the URL goes
+        # through stdin so it never appears on a command line.
         run: |
-          # Vercel needs ids, not names: team_… (not the team's slug) and prj_… (not the project's name).
-          [[ "$VERCEL_ORG_ID" == team_* ]] || { echo "::error::The GitHub variable VERCEL_ORG_ID must be the Team ID (team_…, Vercel → Team Settings → General), not '$VERCEL_ORG_ID'. See docs/setup/vercel-ci-token.md"; exit 1; }
-          [[ "$VERCEL_PROJECT_ID" == prj_* ]] || { echo "::error::The GitHub variable VERCEL_WEB_PROJECT_ID must be the Project ID (prj_…, Vercel → project → Settings → General), not '$VERCEL_PROJECT_ID'. See docs/setup/vercel-ci-token.md"; exit 1; }
-          printf '%s' "$DATABASE_URL" | vercel env add DATABASE_URL --project "$VERCEL_PROJECT_ID" \
-            --environment preview --git-branch "$HEAD_REF" --sensitive --force --yes --token "$VERCEL_TOKEN"
+          fail() { echo "::error::$1 See docs/setup/vercel-ci-token.md"; exit 1; }
+          # Check everything before changing anything. Vercel needs ids, not names: team_… and prj_….
+          [[ "$VERCEL_ORG_ID" == team_* ]] || fail "The GitHub variable VERCEL_ORG_ID must be the Team ID (team_…, Vercel → Team Settings → General), not '$VERCEL_ORG_ID'."
+          for app in WEB BACKOFFICE; do
+            project_var="VERCEL_${app}_PROJECT_ID" token_var="VERCEL_${app}_TOKEN"
+            [[ "${!project_var}" == prj_* ]] || fail "The GitHub variable $project_var must be the Project ID (prj_…, Vercel → project → Settings → General), not '${!project_var}'."
+            [[ -n "${!token_var}" ]] || fail "The GitHub secret $token_var is missing."
+          done
+          for app in WEB BACKOFFICE; do
+            project_var="VERCEL_${app}_PROJECT_ID" token_var="VERCEL_${app}_TOKEN"
+            printf '%s' "$DATABASE_URL" | VERCEL_PROJECT_ID="${!project_var}" vercel env add DATABASE_URL \
+              --project "${!project_var}" --environment preview --git-branch "$HEAD_REF" \
+              --sensitive --force --yes --token "${!token_var}"
+          done
 
   preview-database:
     name: Shared preview database

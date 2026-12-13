@@ -86,7 +86,7 @@ CI runs only what Nx says the change affects: shared packages, one job per affec
 It then migrates and seeds the PR's Neon branch (`pr-<number>`), runs `pnpm test:isolation`, and Playwright on the
 Vercel preview. The AI reviewer posts a plain-French report for Jonathan; Bastien reviews CODEOWNERS paths.
 When a Neon step fails with 401, an invalid key or "Cannot run interactive auth in CI", use `/refresh-neon-key`.
-And when the step pointing a preview at its database fails with 403 or an expired token, use `/refresh-vercel-token`.
+And when the step pointing the previews at their database fails with 403, an expired token or a missing `VERCEL_*` setting, use `/refresh-vercel-token`.
 
 ## MCP servers (`.mcp.json`, approved in `.claude/settings.json`)
 
