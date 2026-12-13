@@ -62,3 +62,7 @@ infra/*.tfstate*
 
 # claude code (personal overrides; .claude/settings.json and .mcp.json are shared)
 .claude/settings.local.json
+
+# Claude Code worktrees (parallel work, see CLAUDE.md)
+.claude/worktrees/
+.pnpm-store/
