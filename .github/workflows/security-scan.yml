@@ -1,0 +1,50 @@
+name: Security scan
+
+# ADR-016: Claude security scan monthly, and on every pull request that touches auth,
+# tenant isolation, the database layer or upload paths. Findings become `security` issues.
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/auth/**"
+      - "packages/db/**"
+      - "packages/platform/src/authz.ts"
+      - "packages/platform/src/permissions.ts"
+      - "packages/platform/src/command.ts"
+      - "apps/*/app/api/**"
+      - "apps/*/app/**/upload*/**"
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Run a security review of ${{ github.event_name == 'pull_request' && 'this pull request''s diff' || 'the whole repository' }}.
+            Read AGENTS.md and docs/adr/ first. Focus on: authentication and session handling
+            (packages/auth, apps/*/app/api/auth), authorization (can(), command permissions),
+            tenant isolation (every query and command filtered by tenantId), injection in SQL
+            templates, file upload handling, secrets and personal data in logs or Sentry.
+            Report only findings you can tie to a concrete line and exploit path.
+            For each finding, create a GitHub issue labelled `security` with: summary, affected file
+            and line, how it could be exploited, and a suggested fix. Search open `security` issues
+            first and do not duplicate them. If nothing is found, create no issue.
+          claude_args: |
+            --allowedTools "Bash(gh issue create:*),Bash(gh issue list:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

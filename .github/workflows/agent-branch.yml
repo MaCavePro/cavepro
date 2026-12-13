@@ -1,0 +1,53 @@
+name: Nightly agent branch
+
+# ADR-009: agents get database access only on a nightly, anonymised copy of production.
+# The agent_readonly role is created here, outside migrations, and must never exist on main.
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+  NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+
+jobs:
+  guard-main:
+    name: agent_readonly is absent from main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: |
+          if neonctl roles get agent_readonly --branch main --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1; then
+            echo "::error::Role agent_readonly exists on main. Agents must only reach the anonymised nightly branch."
+            exit 1
+          fi
+
+  refresh:
+    name: Rebuild agent-nightly from main and anonymise
+    needs: guard-main
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Recreate the branch from main
+        run: |
+          neonctl branches delete agent-nightly --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1 || true
+          neonctl branches create --name agent-nightly --parent main --project-id "$NEON_PROJECT_ID"
+      - name: Anonymise
+        run: |
+          url=$(neonctl connection-string agent-nightly --project-id "$NEON_PROJECT_ID")
+          echo "::add-mask::$url"
+          psql "$url" -v ON_ERROR_STOP=1 -f packages/db/scripts/anonymise.sql
+      - name: Create the read-only agent role
+        run: |
+          neonctl roles create --name agent_readonly --access read_only \
+            --branch agent-nightly --project-id "$NEON_PROJECT_ID"

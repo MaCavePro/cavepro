@@ -1,0 +1,67 @@
+name: PR database
+
+# ADR-009: every pull request gets its own Neon branch, pr-<number>, branched from main.
+# CI migrates it (Vercel builds never run migrations), seeds anonymised demo data, runs the
+# tenant-isolation suite, then points the PR's Vercel preview at it.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+concurrency:
+  group: pr-database-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BRANCH: pr-${{ github.event.pull_request.number }}
+  NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+  NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+
+jobs:
+  database:
+    name: Branch, migrate, seed, isolation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+
+      - name: Create the PR branch if it does not exist
+        run: |
+          neonctl branches get "$BRANCH" --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1 \
+            || neonctl branches create --name "$BRANCH" --parent main --project-id "$NEON_PROJECT_ID"
+      - name: Connection string
+        id: neon
+        run: |
+          url=$(neonctl connection-string "$BRANCH" --project-id "$NEON_PROJECT_ID" --pooled)
+          echo "::add-mask::$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+      - run: pnpm db:seed
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+          BETTER_AUTH_SECRET: ${{ secrets.PREVIEW_BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: http://localhost:3000
+          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+      - name: Tenant isolation
+        run: pnpm test:isolation
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+
+      - name: Point the Vercel preview at this branch
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+        run: |
+          vercel env add DATABASE_URL --environment preview --git-branch "${{ github.head_ref }}" \
+            --value "$DATABASE_URL" --sensitive --force --yes --token "$VERCEL_TOKEN"

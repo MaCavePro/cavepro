@@ -1,0 +1,32 @@
+# Bastien reviews only the sensitive paths. Everything else is reviewed by the AI reviewer and
+# accepted by Jonathan on the Vercel preview.
+
+# Auth, roles and the command layer
+/packages/auth/                         @BastienM
+/packages/platform/src/permissions.ts   @BastienM
+/packages/platform/src/authz.ts         @BastienM
+/packages/platform/src/command.ts       @BastienM
+/apps/*/app/api/auth/                   @BastienM
+/apps/backoffice/                       @BastienM
+
+# Tenant scoping and data access
+/packages/db/                           @BastienM
+/packages/*/tests/                      @BastienM
+
+# Edge protection and infrastructure
+/infra/                                 @BastienM
+
+# Billing (when it lands)
+/packages/billing/                      @BastienM
+
+# The gates themselves
+/.github/                               @BastienM
+/AGENTS.md                              @BastienM
+/CLAUDE.md                              @BastienM
+/.mcp.json                              @BastienM
+/.claude/                               @BastienM
+/eslint.config.mjs                      @BastienM
+/nx.json                                @BastienM
+/.squawk.toml                           @BastienM
+/renovate.json                          @BastienM
+/docs/adr/                              @BastienM

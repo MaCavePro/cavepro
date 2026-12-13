@@ -1,0 +1,52 @@
+name: AI review and PR report
+
+# ADR-009: an AI review for Bastien (code rules) and a plain-language report for Jonathan,
+# who approves on the Vercel preview and never reads code.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          track_progress: true
+          prompt: |
+            You review pull requests for CavePro. Read AGENTS.md, CLAUDE.md and docs/adr/ first.
+
+            1. Code review. Leave inline comments only for concrete problems:
+               - module boundaries (ADR-001): apps compose domains; bar and cocktails reach the cellar
+                 only through @cavepro/cellar-public;
+               - every state change is a command() in a domain package's src/commands, scoped by
+                 ctx.tenantId, with a permission; queries filter on tenantId;
+               - new commands and queries have a block in the package's tests/isolation.test.ts;
+               - migrations are expand/contract; money in cents, volumes in ml, no floats;
+               - UI text in packages/i18n/messages/fr.json, typed keys, volumes via formatVolume;
+               - release flags have an owner and expiry and default off; no personal data in logs or Sentry.
+
+            2. Then post ONE summary comment, in plain French for Jonathan, with exactly these headings:
+               ## Ce qui change
+               ## Ce que vous allez voir
+               ## Ce qu'il faut tester sur la preview   (3 to 5 numbered steps, with the demo account to use)
+               ## Niveau de risque   (Faible / Moyen / Élevé, one sentence why; Élevé whenever auth,
+                  permissions, tenant isolation, migrations or billing are touched, and say Bastien must review)
+               No code, no file paths, no jargon in this comment.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
