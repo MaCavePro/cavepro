@@ -1,7 +1,14 @@
 name: CI
 
-# ADR-009 gates that need no database: lint (module boundaries, command layer, driver rules),
-# types, unit and property-based tests, builds, and Squawk on migrations. Only affected projects run.
+# ADR-009 gates. Nx decides what runs: the plan job lists the projects a change affects (dependents included),
+# then each later job runs only if something it covers is affected.
+#   packages          lint, types, tests and migration checks of the affected shared packages
+#   app               one job per affected app (web, backoffice): lint, types, tests, build
+#   database          pull requests affecting a database project (target db:migrate or test:isolation): Neon branch
+#                     pr-<number>, migrate, seed, tenant isolation, and the PR's Vercel preview pointed at it.
+#   preview-database  on main, keeps the shared Neon branch `preview` migrated and seeded: previews of pull requests
+#                     that do not touch the database use it (Vercel's project-level preview DATABASE_URL).
+# Branch protection requires only "CI result": skipped jobs count as passed, failed or cancelled ones do not.
 
 on:
   pull_request:
@@ -20,9 +27,14 @@ env:
   NX_NO_CLOUD: "true"
 
 jobs:
-  affected:
-    name: Lint, types, tests, build (affected)
+  plan:
+    name: Repository checks and plan
     runs-on: ubuntu-latest
+    outputs:
+      selection: ${{ steps.plan.outputs.selection }}
+      packages: ${{ steps.plan.outputs.packages }}
+      apps: ${{ steps.plan.outputs.apps }}
+      database: ${{ steps.plan.outputs.database }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,15 +43,7 @@ jobs:
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
-      - name: Pick the comparison base
-        id: base
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "sha=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "sha=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Repository hygiene (hk.pkl; ESLint runs in nx affected below)
+      - name: Repository hygiene (hk.pkl; ESLint runs per project below)
         run: hk check --all --skip-step eslint --skip-step migrations --skip-step workspace-sync
       - name: Commit messages follow Conventional Commits (hk.pkl)
         if: github.event_name == 'pull_request'
@@ -50,4 +54,182 @@ jobs:
           done
       - name: Generated files are in sync (nx sync:check)
         run: pnpm exec nx sync:check
-      - run: pnpm exec nx affected -t lint typecheck test build db:lint db:check --base=${{ steps.base.outputs.sha }} --head=HEAD
+      - name: Affected projects
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            selection="--affected --base=origin/$BASE_REF --head=HEAD"
+          elif [[ "$BEFORE" =~ ^0+$ ]]; then
+            selection=""   # First push of a branch: GitHub gives no previous commit, so everything counts.
+          else
+            selection="--affected --base=$BEFORE --head=HEAD"
+          fi
+          show() { pnpm -s exec nx show projects $selection "$@" --json; }
+          all=$(show)
+          apps=$(show --with-target build)
+          packages=$(jq -n --argjson all "$all" --argjson apps "$apps" '($all - $apps) | length > 0')
+          database=$(jq -n --argjson m "$(show --with-target db:migrate)" --argjson i "$(show --with-target test:isolation)" \
+            '($m + $i) | length > 0')
+          {
+            echo "selection=$selection"
+            echo "apps=$(jq -c . <<<"$apps")"
+            echo "packages=$packages"
+            echo "database=$database"
+          } >> "$GITHUB_OUTPUT"
+          list() { jq -r 'if length == 0 then "none" else join(", ") end'; }
+          {
+            echo "### What this change affects"
+            echo "- Projects: $(list <<<"$all")"
+            echo "- Apps: $(list <<<"$apps")"
+            echo "- Database: $database"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  packages:
+    name: Shared packages
+    needs: plan
+    if: needs.plan.outputs.packages == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Lint, types, tests, migration checks
+        env:
+          SELECTION: ${{ needs.plan.outputs.selection }}
+        run: |
+          targets="lint typecheck test db:lint db:check"
+          if [ -n "$SELECTION" ]; then
+            pnpm exec nx affected -t $targets ${SELECTION#--affected } --exclude=web,backoffice
+          else
+            pnpm exec nx run-many -t $targets --exclude=web,backoffice
+          fi
+
+  app:
+    name: "App: ${{ matrix.app }}"
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Lint, types, tests, build
+        run: pnpm exec nx run-many -t lint typecheck test build --projects=${{ matrix.app }}
+
+  database:
+    name: Branch, migrate, seed, isolation tests
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.database == 'true'
+    concurrency:
+      group: pr-database-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: pr-${{ github.event.pull_request.number }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Create the PR branch if it does not exist
+        run: |
+          neonctl branches get "$BRANCH" --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1 \
+            || neonctl branches create --name "$BRANCH" --parent main --project-id "$NEON_PROJECT_ID"
+      - name: Connection string
+        id: neon
+        run: |
+          url=$(neonctl connection-string "$BRANCH" --project-id "$NEON_PROJECT_ID" --pooled)
+          echo "::add-mask::$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+      - run: pnpm db:seed
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+          BETTER_AUTH_SECRET: ${{ secrets.PREVIEW_BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: http://localhost:3000
+          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+      - name: Tenant isolation
+        run: pnpm test:isolation
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+      - name: Point the Vercel preview at this branch
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+          HEAD_REF: ${{ github.head_ref }}   # through env: a branch name is user input
+        run: |
+          vercel env add DATABASE_URL --environment preview --git-branch "$HEAD_REF" \
+            --value "$DATABASE_URL" --sensitive --force --yes --token "$VERCEL_TOKEN"
+
+  preview-database:
+    name: Shared preview database
+    needs: plan
+    if: github.event_name == 'push' && needs.plan.outputs.database == 'true'
+    concurrency:
+      group: preview-database
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Create the preview branch if it does not exist
+        run: |
+          neonctl branches get preview --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1 \
+            || neonctl branches create --name preview --parent main --project-id "$NEON_PROJECT_ID"
+      - name: Connection string
+        id: neon
+        run: |
+          url=$(neonctl connection-string preview --project-id "$NEON_PROJECT_ID" --pooled)
+          echo "::add-mask::$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+      - run: pnpm db:seed
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.url }}
+          BETTER_AUTH_SECRET: ${{ secrets.PREVIEW_BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: http://localhost:3000
+          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+
+  result:
+    name: CI result
+    needs: [plan, packages, app, database, preview-database]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job that ran passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::A CI job ended with: $r"; exit 1 ;; esac
+          done
