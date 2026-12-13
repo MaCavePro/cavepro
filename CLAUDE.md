@@ -12,6 +12,19 @@ Jonathan (founder) reviews behaviour on Vercel previews and never reads code; Ba
 - Local dev runs on a personal, anonymised Neon branch from `pnpm db:branch` (no local Postgres). `pnpm test:isolation` and `pnpm db:seed` migrate and write to it.
 - `pnpm db:generate` after any change in `packages/db/src/schema/`; `pnpm auth:generate` after any change in `packages/auth/src/auth-options.ts`.
 
+## Parallel work (git worktrees)
+
+- One piece of work = one worktree = one branch = one PR. Start it with `/new-feature <what>`, which creates
+  `.claude/worktrees/<slug>` on `<type>/<slug>` from `origin/main`, copies `.env.local`, runs `mise trust` and
+  `pnpm install`. Finish with `/new-feature finish` once the PR is merged.
+- Never start unrelated work in a checkout that already has changes: open another worktree. Subagents that edit
+  code run with `isolation: "worktree"`.
+- Worktrees share the git hooks and the pnpm store. By default they also share your Neon branch: work that changes
+  the schema or migrates gets its own (`pnpm db:branch --name dev-<user>-<slug>`), deleted on finish.
+- Only one `pnpm dev` per port: for a second one, set `PORT`, `BACKOFFICE_PORT` and `BETTER_AUTH_URL` in that worktree's `.env.local`.
+- `claude -w <name>` also works. `.worktreeinclude` copies `.env.local`, but the branch is named `worktree-<name>`:
+  rename it to `<type>/<slug>` before the first commit.
+
 ## Layout
 
 - `apps/web` tenant app; `apps/backoffice` CavePro super-admin (own domain, MFA required).

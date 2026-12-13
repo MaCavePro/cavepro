@@ -38,7 +38,7 @@ pnpm dev                      # web on :3000, backoffice on :3001
   its own domain). Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL` per environment (Preview: the Neon branch `preview`,
   which CI keeps migrated and seeded; pull requests that change the database get their own branch); enable Bot Protection
   and BotID; create the module flags `module-cellar`, `module-bar`, `module-cocktails`. Add Jonathan to the team.
-- **GitHub**: secrets `NEON_API_KEY`, `ANTHROPIC_API_KEY`, `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`,
+- **GitHub**: secrets `NEON_API_KEY`([how to create and renew it](docs/setup/neon-ci-key.md)), `ANTHROPIC_API_KEY`, `VERCEL_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
   `PREVIEW_BETTER_AUTH_SECRET`, `SEED_PASSWORD`; variables `NEON_PROJECT_ID`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`.
   Label `security`. Protect `main`: require the check **CI result** (the other CI jobs are skipped when unaffected), CODEOWNERS review
   and one approval.
