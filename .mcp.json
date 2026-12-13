@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "next-devtools": {
+      "command": "mise",
+      "args": ["exec", "--", "npx", "-y", "next-devtools-mcp@0.4.2"]
+    },
+    "nx": {
+      "command": "mise",
+      "args": ["exec", "--", "npx", "-y", "nx-mcp@0.25.4", ".", "--no-minimal", "--disableTelemetry", "--tools", "*", "!cloud_*"]
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "neon": {
+      "type": "http",
+      "url": "https://mcp.neon.tech/mcp?readonly=true&projectId=aged-sunset-66155734"
+    },
+    "vercel": {
+      "type": "http",
+      "url": "https://mcp.vercel.com"
+    }
+  }
+}
