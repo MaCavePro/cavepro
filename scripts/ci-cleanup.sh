@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Removes what CI created for a pull request: its Neon branch (pr-<number>) and the DATABASE_URL that points the
-# web app's Vercel preview of its Git branch at it. Used by .github/workflows/pr-closed.yml and cleanup-sweep.yml.
+# Vercel previews of its Git branch (web and backoffice projects) at it. Used by .github/workflows/pr-closed.yml and cleanup-sweep.yml.
 #
 #   scripts/ci-cleanup.sh neon pr-<number>     delete that Neon branch if it exists
-#   scripts/ci-cleanup.sh vercel <git-branch>  remove the preview DATABASE_URL set for that Git branch
+#   scripts/ci-cleanup.sh vercel <git-branch>  remove the preview DATABASE_URL set for that Git branch, in both projects
 #   scripts/ci-cleanup.sh sweep                both, for every pull request that is no longer open
 #
-# Env: NEON_API_KEY, NEON_PROJECT_ID; VERCEL_TOKEN, VERCEL_ORG_ID (team_…), VERCEL_PROJECT_ID (prj_…);
+# Env: NEON_API_KEY, NEON_PROJECT_ID; VERCEL_ORG_ID (team_…), and per app VERCEL_WEB_PROJECT_ID (prj_…) with
+# VERCEL_WEB_TOKEN, VERCEL_BACKOFFICE_PROJECT_ID with VERCEL_BACKOFFICE_TOKEN;
 # GH_TOKEN and GITHUB_REPOSITORY for sweep. "Nothing to delete" is fine; any other error fails the job.
 set -euo pipefail
 
@@ -26,12 +27,16 @@ neon_delete() { # <name> <current branch list>
   fi
 }
 
-vercel_ready() {
-  if [[ -z "${VERCEL_TOKEN:-}" || "${VERCEL_ORG_ID:-}" != team_* || "${VERCEL_PROJECT_ID:-}" != prj_* ]]; then
-    echo "::warning::Vercel is not set up (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_WEB_PROJECT_ID): preview variables were not checked. See docs/setup/vercel-ci-token.md"
+vercel_use() { # <WEB|BACKOFFICE>: selects that app's project and token for the calls below
+  local project_var="VERCEL_$1_PROJECT_ID" token_var="VERCEL_$1_TOKEN"
+  VERCEL_PROJECT_ID=${!project_var:-} VERCEL_TOKEN=${!token_var:-}
+  if [[ -z "$VERCEL_TOKEN" || "${VERCEL_ORG_ID:-}" != team_* || "$VERCEL_PROJECT_ID" != prj_* ]]; then
+    echo "::warning::Vercel is not set up for $1 (VERCEL_ORG_ID, $project_var, $token_var): its preview variables were not checked. See docs/setup/vercel-ci-token.md"
     return 1
   fi
 }
+
+APPS=(WEB BACKOFFICE)
 
 vercel_api() { # <method> <path>; responses may hold variable values: callers never print them
   curl -sS --fail -X "$1" -H "Authorization: Bearer $VERCEL_TOKEN" \
@@ -46,11 +51,11 @@ vercel_delete() { # <git branch> <env list JSON>
   local ids
   ids=$(jq -r --arg b "$1" '.envs[] | select(.key == "DATABASE_URL" and .gitBranch == $b) | .id' <<<"$2")
   if [[ -z "$ids" ]]; then
-    echo "No preview DATABASE_URL for the Git branch $1: nothing to remove."
+    echo "No preview DATABASE_URL for the Git branch $1 in $VERCEL_PROJECT_ID: nothing to remove."
     return
   fi
   for id in $ids; do vercel_api DELETE "/v9/projects/$VERCEL_PROJECT_ID/env/$id" >/dev/null; done
-  echo "Removed the preview DATABASE_URL for the Git branch $1."
+  echo "Removed the preview DATABASE_URL for the Git branch $1 in $VERCEL_PROJECT_ID."
 }
 
 case "${1:-}" in
@@ -59,9 +64,11 @@ case "${1:-}" in
     neon_delete "${2:?pr-<number>}" "$branches"
     ;;
   vercel)
-    vercel_ready || exit 0
-    envs=$(vercel_envs)
-    vercel_delete "${2:?git branch}" "$envs"
+    for app in "${APPS[@]}"; do
+      vercel_use "$app" || continue
+      envs=$(vercel_envs)
+      vercel_delete "${2:?git branch}" "$envs"
+    done
     ;;
   sweep)
     open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,headRefName)
@@ -73,12 +80,13 @@ case "${1:-}" in
       grep -qxF "${name#pr-}" <<<"$open_numbers" || neon_delete "$name" "$branches"
     done
 
-    if vercel_ready; then
+    for app in "${APPS[@]}"; do
+      vercel_use "$app" || continue
       envs=$(vercel_envs)
       while IFS= read -r ref; do
         [[ -z "$ref" ]] || grep -qxF "$ref" <<<"$open_refs" || vercel_delete "$ref" "$envs"
       done < <(jq -r '[.envs[] | select(.key == "DATABASE_URL" and (.gitBranch // "") != "") | .gitBranch] | unique[]' <<<"$envs")
-    fi
+    done
     echo "Sweep done."
     ;;
   *)

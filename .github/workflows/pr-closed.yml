@@ -28,10 +28,12 @@ jobs:
           BRANCH: pr-${{ github.event.pull_request.number }}
         run: scripts/ci-cleanup.sh neon "$BRANCH"
 
-      - name: Remove the preview's DATABASE_URL for this Git branch
+      - name: Remove the previews' DATABASE_URL for this Git branch
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          VERCEL_WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          VERCEL_WEB_TOKEN: ${{ secrets.VERCEL_WEB_TOKEN }}
+          VERCEL_BACKOFFICE_PROJECT_ID: ${{ vars.VERCEL_BACKOFFICE_PROJECT_ID }}
+          VERCEL_BACKOFFICE_TOKEN: ${{ secrets.VERCEL_BACKOFFICE_TOKEN }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}   # through env: a branch name is user input
         run: scripts/ci-cleanup.sh vercel "$HEAD_REF"

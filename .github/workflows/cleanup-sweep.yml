@@ -27,7 +27,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          VERCEL_WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          VERCEL_WEB_TOKEN: ${{ secrets.VERCEL_WEB_TOKEN }}
+          VERCEL_BACKOFFICE_PROJECT_ID: ${{ vars.VERCEL_BACKOFFICE_PROJECT_ID }}
+          VERCEL_BACKOFFICE_TOKEN: ${{ secrets.VERCEL_BACKOFFICE_TOKEN }}
         run: scripts/ci-cleanup.sh sweep
