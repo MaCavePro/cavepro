@@ -50,4 +50,14 @@ jobs:
           done
       - name: Generated files are in sync (nx sync:check)
         run: pnpm exec nx sync:check
-      - run: pnpm exec nx affected -t lint typecheck test build db:lint db:check --base=${{ steps.base.outputs.sha }} --head=HEAD
+      - name: Lint, types, tests, build, migration checks
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          targets="lint typecheck test build db:lint db:check"
+          # A branch's first push has no previous commit (GitHub sends 0000…): check every project.
+          if [[ "$BASE" =~ ^0+$ ]]; then
+            pnpm exec nx run-many -t $targets
+          else
+            pnpm exec nx affected -t $targets --base="$BASE" --head=HEAD
+          fi
