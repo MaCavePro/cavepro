@@ -181,6 +181,8 @@ jobs:
         # The CI checkout is not linked to a Vercel project: name it with --project (the team comes from
         # VERCEL_ORG_ID). The URL goes through stdin, so it never appears on a command line.
         run: |
+          : "${VERCEL_ORG_ID:?Set the GitHub variable VERCEL_ORG_ID, see docs/setup/vercel-ci-token.md}"
+          : "${VERCEL_PROJECT_ID:?Set the GitHub variable VERCEL_WEB_PROJECT_ID, see docs/setup/vercel-ci-token.md}"
           printf '%s' "$DATABASE_URL" | vercel env add DATABASE_URL --project "$VERCEL_PROJECT_ID" \
             --environment preview --git-branch "$HEAD_REF" --sensitive --force --yes --token "$VERCEL_TOKEN"
 
