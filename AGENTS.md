@@ -83,6 +83,8 @@ CI then migrates and seeds the PR's Neon branch (`pr-<number>`), runs `pnpm test
 Vercel preview. The AI reviewer posts a plain-French report for Jonathan; Bastien reviews CODEOWNERS paths.
 The AI reviewer and the security scan run on a Claude subscription token (`CLAUDE_CODE_OAUTH_TOKEN`). When either
 fails with an authentication error, use `/refresh-claude-token`.
+When a Neon step fails with 401, an invalid key or "Cannot run interactive auth in CI", use `/refresh-neon-key`.
+And when the step pointing a preview at its database fails with 403 or an expired token, use `/refresh-vercel-token`.
 
 ## MCP servers (`.mcp.json`, approved in `.claude/settings.json`)
 
