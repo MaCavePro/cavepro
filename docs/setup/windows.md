@@ -77,8 +77,8 @@ UniGetUI vous proposera ensuite les mises à jour de ces logiciels : acceptez-le
 
 ```powershell
 cd ~
-git clone https://github.com/<organisation>/macavepro.git
-cd macavepro
+git clone https://github.com/MaCavePro/cavepro.git
+cd cavepro
 ```
 
 Une fenêtre de connexion GitHub s'ouvre la première fois : connectez-vous dans le navigateur.
@@ -136,7 +136,7 @@ Pour arrêter : <kbd>Ctrl</kbd>+<kbd>C</kbd> dans le terminal.
 Dans un **second** onglet du terminal (le premier fait tourner `pnpm dev`) :
 
 ```powershell
-cd ~\macavepro
+cd ~\cavepro
 claude
 ```
 
@@ -150,7 +150,7 @@ Ensuite, décrivez simplement ce que vous voulez, en français.
 ## Mettre à jour
 
 - **Logiciels** : acceptez les mises à jour proposées par UniGetUI.
-- **Projet** : dans le dossier `macavepro`, lancez :
+- **Projet** : dans le dossier `cavepro`, lancez :
 
   ```powershell
   git pull
@@ -166,7 +166,7 @@ Ensuite, décrivez simplement ce que vous voulez, en français.
 | --- | --- |
 | `mise`, `git` ou `claude` « n'est pas reconnu » | Redémarrez l'ordinateur ; si cela persiste, réinstallez le logiciel depuis UniGetUI. |
 | `node` ou `pnpm` « n'est pas reconnu » | Refaites l'étape 3, fermez et rouvrez le terminal, puis `mise install` dans le dossier du projet. |
-| `Config files in … are not trusted` | Lancez `mise trust` dans le dossier `macavepro`. |
+| `Config files in … are not trusted` | Lancez `mise trust` dans le dossier `cavepro`. |
 | `cannot reach Neon project` | Lancez `neonctl auth`, puis recommencez. Si cela persiste, demandez à Bastien l'accès au projet Neon. |
 | Script bloqué par la « stratégie d'exécution » | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, puis rouvrez le terminal. |
 | Le port 3000 est déjà utilisé | Un `pnpm dev` tourne déjà dans un autre onglet : utilisez-le ou arrêtez-le avec <kbd>Ctrl</kbd>+<kbd>C</kbd>. |
