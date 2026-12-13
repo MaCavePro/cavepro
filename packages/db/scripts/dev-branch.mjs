@@ -39,7 +39,7 @@ if (!/^[a-z0-9-]+$/.test(projectId)) fail(`NEON_PROJECT_ID "${projectId}" is not
 const user = userInfo().username.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
 const branch = args.name ?? `dev-${user}`;
 if (!/^[a-z0-9-]+$/.test(branch)) fail(`Branch names use a-z, 0-9 and "-" only, not "${branch}".`);
-if (["main", "agent-nightly"].includes(branch) || branch.startsWith("pr-")) {
+if (["main", "agent-nightly", "preview"].includes(branch) || branch.startsWith("pr-")) {
   fail(`Refusing to use "${branch}": it belongs to production or CI.`);
 }
 
