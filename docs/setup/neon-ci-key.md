@@ -7,7 +7,7 @@ Quatre vérifications automatiques de GitHub créent et suppriment des copies de
   tests d'isolement entre restaurants ;
 - **Shared preview database** (même fichier) tient à jour, à chaque fusion qui touche à la base, la copie partagée
   `preview` qu'utilisent les aperçus des autres pull requests ;
-- **pr-closed** (`.github/workflows/pr-closed.yml`) supprime cette copie quand la pull request est fermée ;
+- **pr-closed** (`.github/workflows/pr-closed.yml`) supprime la copie `pr-<numéro>` quand la pull request est fermée ;
 - **agent-branch** (`.github/workflows/agent-branch.yml`) recrée chaque nuit la copie anonymisée `agent-nightly`, la
   seule que les assistants IA peuvent lire.
 
