@@ -1,10 +1,13 @@
 # Clé Neon pour les vérifications automatiques
 
-Trois vérifications automatiques de GitHub créent et suppriment des copies de la base de données sur Neon :
+Quatre vérifications automatiques de GitHub créent et suppriment des copies de la base de données sur Neon :
 
-- **pr-database** (`.github/workflows/pr-database.yml`) crée une copie `pr-<numéro>` pour chaque pull request, y
-  applique les migrations et les données de démonstration, puis lance les tests d'isolement entre restaurants ;
-- **pr-closed** (`.github/workflows/pr-closed.yml`) supprime cette copie quand la pull request est fermée ;
+- **Branch, migrate, seed, isolation tests** (`.github/workflows/ci.yml`) crée une copie `pr-<numéro>` pour chaque
+  pull request qui touche à la base, y applique les migrations et les données de démonstration, puis lance les
+  tests d'isolement entre restaurants ;
+- **Shared preview database** (même fichier) tient à jour, à chaque fusion qui touche à la base, la copie partagée
+  `preview` qu'utilisent les aperçus des autres pull requests ;
+- **pr-closed** (`.github/workflows/pr-closed.yml`) supprime la copie `pr-<numéro>` quand la pull request est fermée ;
 - **agent-branch** (`.github/workflows/agent-branch.yml`) recrée chaque nuit la copie anonymisée `agent-nightly`, la
   seule que les assistants IA peuvent lire.
 

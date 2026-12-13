@@ -35,11 +35,15 @@ pnpm dev                      # web on :3000, backoffice on :3001
 ## One-time service setup
 
 - **Vercel**: two projects from this repo, `cavepro-web` (root `apps/web`) and `cavepro-backoffice` (root `apps/backoffice`,
-  its own domain). Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL` per environment; enable Bot Protection
+  its own domain). Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL` per environment (Preview: the Neon branch `preview`,
+  which CI keeps migrated and seeded; pull requests that change the database get their own branch); enable Bot Protection
   and BotID; create the module flags `module-cellar`, `module-bar`, `module-cocktails`. Add Jonathan to the team.
-- **GitHub**: secrets `NEON_API_KEY`([how to create and renew it](docs/setup/neon-ci-key.md)), `CLAUDE_CODE_OAUTH_TOKEN` ([how to create and renew it](docs/setup/claude-ci-token.md)), `VERCEL_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
-  `PREVIEW_BETTER_AUTH_SECRET`, `SEED_PASSWORD`; variables `NEON_PROJECT_ID`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`.
-  Label `security`. Protect `main`: require CI, CODEOWNERS review and one approval.
+- **GitHub**: secrets `NEON_API_KEY` ([how to create and renew it](docs/setup/neon-ci-key.md)), `CLAUDE_CODE_OAUTH_TOKEN` ([how to create and renew it](docs/setup/claude-ci-token.md)),
+  `VERCEL_WEB_TOKEN`, `VERCEL_BACKOFFICE_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
+  `PREVIEW_BETTER_AUTH_SECRET`, `SEED_PASSWORD`; variables `NEON_PROJECT_ID`, `VERCEL_ORG_ID` (the Team ID, `team_…`), `VERCEL_WEB_PROJECT_ID`,
+  `VERCEL_BACKOFFICE_PROJECT_ID`.
+  Label `security`. Protect `main`: require the check **CI result** (the other CI jobs are skipped when unaffected), CODEOWNERS review
+  and one approval.
 - **Sentry**: `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_BACKOFFICE_PROJECT`, `SENTRY_AUTH_TOKEN` on Vercel; DSNs per app.
 - **Backoffice admins**: sign up on the web app, then set `role = 'admin'` on the user (Better Auth admin plugin);
   two-factor is enrolled on first backoffice sign-in.

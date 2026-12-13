@@ -1,6 +1,6 @@
 ---
 name: refresh-neon-key
-description: Create or renew NEON_API_KEY (secret) and NEON_PROJECT_ID (variable), which the pr-database, pr-closed and agent-branch workflows use to manage Neon branches. Use when asked to set up, refresh or rotate the Neon key, after moving the Neon project to another organization, or when a Neon CI step fails with 401, Unauthorized, invalid API key or "Cannot run interactive auth in CI".
+description: Create or renew NEON_API_KEY (secret) and NEON_PROJECT_ID (variable), which CI's database jobs (ci.yml), pr-closed and agent-branch use to manage Neon branches. Use when asked to set up, refresh or rotate the Neon key, after moving the Neon project to another organization, or when a Neon CI step fails with 401, Unauthorized, invalid API key or "Cannot run interactive auth in CI".
 allowed-tools: Bash(gh secret list:*), Bash(gh variable list:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(gh pr list:*), Bash(neonctl projects list:*), Bash(neonctl projects get:*), Bash(neonctl api-keys list:*)
 ---
 
@@ -18,7 +18,7 @@ exposed: create a new one and revoke the shown one.
 ## 1. Diagnose (when a check failed)
 
 ```sh
-gh run list -R MaCavePro/cavepro --workflow pr-database.yml --limit 5
+gh run list -R MaCavePro/cavepro --workflow ci.yml --limit 5
 gh run view <id> -R MaCavePro/cavepro --log-failed
 ```
 
@@ -52,7 +52,8 @@ do not fall back to a personal or organization-wide key without the user's expli
 
 1. `gh secret list -R MaCavePro/cavepro` and `gh variable list -R MaCavePro/cavepro`: `NEON_API_KEY` updated a few
    minutes ago, `NEON_PROJECT_ID` with the right id.
-2. Re-run the latest `pr-database.yml` run of an open pull request (`gh pr list -R MaCavePro/cavepro`, then
+2. Re-run the latest `ci.yml` run of an open pull request that changes the database (its job "Branch, migrate,
+   seed, isolation tests" ran) (`gh pr list -R MaCavePro/cavepro`, then
    `gh run rerun <id> -R MaCavePro/cavepro`). Wait for it and read the result. With no open pull request, say the key
    will be tested on the next one.
 3. Older keys: `neonctl api-keys list --org-id <org>` (the org id is in `neonctl projects get <project-id> --output json`).

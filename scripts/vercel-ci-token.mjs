@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * `node scripts/vercel-ci-token.mjs --team <team_…> --project <prj_…> [--days 365] [--repo MaCavePro/cavepro]`
+ * `node scripts/vercel-ci-token.mjs --app <web|backoffice> --team <team_…> --project <prj_…> [--days 365]`
  *
- * Creates a Vercel token limited to one project (the web app), with an expiry date, and stores it straight in the
- * GitHub secret VERCEL_TOKEN. Also sets the variables VERCEL_ORG_ID and VERCEL_WEB_PROJECT_ID.
+ * Creates a Vercel token limited to one app's Vercel project, with an expiry date, and stores it straight in the
+ * GitHub secret VERCEL_<APP>_TOKEN. Also sets the variables VERCEL_ORG_ID and VERCEL_<APP>_PROJECT_ID.
+ * Run it once per app: each project has its own token, so a token can only change its own app.
  * The token is never printed or written to disk: it goes from Vercel's response to `gh secret set` in memory.
  * Needs `vercel login` and `gh auth login`, an account that can manage the team's project, and admin on the repo.
  * Docs: docs/setup/vercel-ci-token.md.
@@ -13,11 +14,12 @@ import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({
   options: {
+    app: { type: "string" },
     team: { type: "string" },
     project: { type: "string" },
     days: { type: "string", default: "365" },
     repo: { type: "string", default: "MaCavePro/cavepro" },
-    name: { type: "string", default: "github-ci" },
+    name: { type: "string" },
   },
 });
 
@@ -25,6 +27,12 @@ function fail(message) {
   console.error(`vercel-ci-token: ${message}`);
   process.exit(1);
 }
+
+if (args.app !== "web" && args.app !== "backoffice") fail("--app web or --app backoffice is required.");
+const APP = args.app.toUpperCase();
+const secretName = `VERCEL_${APP}_TOKEN`;
+const projectVariable = `VERCEL_${APP}_PROJECT_ID`;
+args.name ??= `github-ci-${args.app}`;
 
 // Every value ends up in a command line (through a shell on Windows): accept only plain identifiers.
 const id = /^[A-Za-z0-9_-]+$/;
@@ -64,7 +72,7 @@ if (typeof token !== "string" || token.length < 20) {
 }
 
 // 2. Store it. gh reads the value from stdin when it is not a terminal.
-const stored = run("gh", ["secret", "set", "VERCEL_TOKEN", "-R", args.repo], token);
+const stored = run("gh", ["secret", "set", secretName, "-R", args.repo], token);
 if (stored.status !== 0) {
   fail(
     `GitHub refused the secret:\n${stored.stderr.trim()}\n` +
@@ -74,11 +82,11 @@ if (stored.status !== 0) {
 }
 
 // 3. Non-secret settings the workflows read next to the token.
-for (const [name, value] of [["VERCEL_ORG_ID", args.team], ["VERCEL_WEB_PROJECT_ID", args.project]]) {
+for (const [name, value] of [["VERCEL_ORG_ID", args.team], [projectVariable, args.project]]) {
   const set = run("gh", ["variable", "set", name, "--body", value, "-R", args.repo]);
   if (set.status !== 0) fail(`Could not set the variable ${name}:\n${set.stderr.trim()}`);
 }
 
 const expiry = new Date(expiresAt).toISOString().slice(0, 10);
-console.log(`VERCEL_TOKEN stored in ${args.repo} (token "${args.name}", id ${response.token?.id ?? "unknown"}).`);
-console.log(`Limited to project ${args.project}. Expires on ${expiry}: renew it before then.`);
+console.log(`${secretName} stored in ${args.repo} (token "${args.name}", id ${response.token?.id ?? "unknown"}).`);
+console.log(`Limited to the ${args.app} project ${args.project}. Expires on ${expiry}: renew it before then.`);
