@@ -7,6 +7,7 @@ Sentry.init({
   initialScope: { tags: { git_branch: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF ?? "local" } },
   tracesSampleRate: 1.0,
   dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
+  integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
 });
 
 initBotId({ protect: [{ path: "/api/auth/sign-in/email", method: "POST" }] });
