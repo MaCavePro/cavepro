@@ -1,0 +1,66 @@
+name: Neon branch
+description: >-
+  Makes sure a Neon branch exists (created from main), returns its masked connection string and, if asked, migrates
+  and seeds it. Needs the setup action (neonctl; pnpm dependencies when migrating).
+inputs:
+  branch:
+    description: Neon branch name (pr-<number>, preview).
+    required: true
+  neon-api-key:
+    required: true
+  neon-project-id:
+    required: true
+  migrate-and-seed:
+    description: '"true" to apply the migrations and the demo data.'
+    default: "false"
+  better-auth-secret:
+    description: Needed to seed.
+    default: ""
+  seed-password:
+    description: Needed to seed.
+    default: ""
+outputs:
+  url:
+    description: Pooled connection string (masked in logs).
+    value: ${{ steps.url.outputs.url }}
+runs:
+  using: composite
+  steps:
+    - name: Create the branch if it does not exist
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+        NEON_API_KEY: ${{ inputs.neon-api-key }}
+        NEON_PROJECT_ID: ${{ inputs.neon-project-id }}
+      # Several workflows may ask for the same branch at once: if the creation fails because another one just
+      # created it, the second "get" succeeds. Any other failure (key, project) still stops the job.
+      run: |
+        neonctl branches get "$BRANCH" --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1 \
+          || neonctl branches create --name "$BRANCH" --parent main --project-id "$NEON_PROJECT_ID" \
+          || neonctl branches get "$BRANCH" --project-id "$NEON_PROJECT_ID" >/dev/null
+    - name: Connection string
+      id: url
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+        NEON_API_KEY: ${{ inputs.neon-api-key }}
+        NEON_PROJECT_ID: ${{ inputs.neon-project-id }}
+      run: |
+        url=$(neonctl connection-string "$BRANCH" --project-id "$NEON_PROJECT_ID" --pooled)
+        echo "::add-mask::$url"
+        echo "url=$url" >> "$GITHUB_OUTPUT"
+    - name: Migrate
+      if: inputs.migrate-and-seed == 'true'
+      shell: bash
+      env:
+        DATABASE_URL: ${{ steps.url.outputs.url }}
+      run: pnpm db:migrate
+    - name: Seed
+      if: inputs.migrate-and-seed == 'true'
+      shell: bash
+      env:
+        DATABASE_URL: ${{ steps.url.outputs.url }}
+        BETTER_AUTH_SECRET: ${{ inputs.better-auth-secret }}
+        BETTER_AUTH_URL: http://localhost:3000
+        SEED_PASSWORD: ${{ inputs.seed-password }}
+      run: pnpm db:seed

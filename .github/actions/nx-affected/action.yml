@@ -1,0 +1,58 @@
+name: Affected projects
+description: >-
+  Lists the projects a change affects, according to Nx (dependents included), and writes them to the job summary.
+  Needs a full checkout (fetch-depth 0) and the setup action.
+outputs:
+  selection:
+    description: Nx arguments selecting the affected projects ("--affected --base=… --head=…"); empty means every project.
+    value: ${{ steps.plan.outputs.selection }}
+  projects:
+    description: JSON array of every affected project.
+    value: ${{ steps.plan.outputs.projects }}
+  apps:
+    description: JSON array of the affected apps (projects with a build target).
+    value: ${{ steps.plan.outputs.apps }}
+  packages:
+    description: '"true" when a shared package (any project that is not an app) is affected.'
+    value: ${{ steps.plan.outputs.packages }}
+  database:
+    description: '"true" when a database project (target db:migrate or test:isolation) is affected.'
+    value: ${{ steps.plan.outputs.database }}
+runs:
+  using: composite
+  steps:
+    - id: plan
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        if [ "$EVENT" = "pull_request" ]; then
+          selection="--affected --base=origin/$BASE_REF --head=HEAD"
+        elif [[ "$BEFORE" =~ ^0+$ ]]; then
+          selection=""   # First push of a branch: GitHub gives no previous commit, so everything counts.
+        else
+          selection="--affected --base=$BEFORE --head=HEAD"
+        fi
+        # shellcheck disable=SC2086 # $selection holds several arguments on purpose
+        show() { pnpm -s exec nx show projects $selection "$@" --json; }
+        all=$(show)
+        apps=$(show --with-target build)
+        packages=$(jq -n --argjson all "$all" --argjson apps "$apps" '($all - $apps) | length > 0')
+        database=$(jq -n --argjson m "$(show --with-target db:migrate)" --argjson i "$(show --with-target test:isolation)" \
+          '($m + $i) | length > 0')
+        {
+          echo "selection=$selection"
+          echo "projects=$(jq -c . <<<"$all")"
+          echo "apps=$(jq -c . <<<"$apps")"
+          echo "packages=$packages"
+          echo "database=$database"
+        } >> "$GITHUB_OUTPUT"
+        list() { jq -r 'if length == 0 then "none" else join(", ") end'; }
+        {
+          echo "### What this change affects"
+          echo "- Projects: $(list <<<"$all")"
+          echo "- Apps: $(list <<<"$apps")"
+          echo "- Database: $database"
+        } >> "$GITHUB_STEP_SUMMARY"

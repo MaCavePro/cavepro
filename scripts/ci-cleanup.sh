@@ -75,17 +75,24 @@ case "${1:-}" in
     open_numbers=$(jq -r '.[].number' <<<"$open")
     open_refs=$(jq -r '.[].headRefName' <<<"$open")
 
+    # Each part says what it checked, also when there is nothing to remove.
     branches=$(neon_branches)
-    for name in $(grep -E '^pr-[0-9]+$' <<<"$branches" || true); do
-      grep -qxF "${name#pr-}" <<<"$open_numbers" || neon_delete "$name" "$branches"
+    copies=$(grep -E '^pr-[0-9]+$' <<<"$branches" || true)
+    kept=0 removed=0
+    for name in $copies; do
+      if grep -qxF "${name#pr-}" <<<"$open_numbers"; then kept=$((kept + 1)); else neon_delete "$name" "$branches"; removed=$((removed + 1)); fi
     done
+    echo "Neon: $((kept + removed)) pr-* copies, $kept of open pull requests kept, $removed removed."
 
     for app in "${APPS[@]}"; do
       vercel_use "$app" || continue
       envs=$(vercel_envs)
+      kept=0 removed=0
       while IFS= read -r ref; do
-        [[ -z "$ref" ]] || grep -qxF "$ref" <<<"$open_refs" || vercel_delete "$ref" "$envs"
+        [[ -n "$ref" ]] || continue
+        if grep -qxF "$ref" <<<"$open_refs"; then kept=$((kept + 1)); else vercel_delete "$ref" "$envs"; removed=$((removed + 1)); fi
       done < <(jq -r '[.envs[] | select(.key == "DATABASE_URL" and (.gitBranch // "") != "") | .gitBranch] | unique[]' <<<"$envs")
+      echo "Vercel $app ($VERCEL_PROJECT_ID): $((kept + removed)) Git branches with their own DATABASE_URL, $kept of open pull requests kept, $removed removed."
     done
     echo "Sweep done."
     ;;

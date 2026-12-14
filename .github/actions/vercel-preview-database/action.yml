@@ -1,0 +1,46 @@
+name: Point a Vercel preview at a database
+description: >-
+  Sets DATABASE_URL for one Vercel project's previews of one Git branch. Checks the settings first, so a wrong id
+  fails with a clear message (docs/setup/vercel-ci-token.md). Needs the setup action (Vercel CLI).
+inputs:
+  app:
+    description: App name (web, backoffice), used to name the GitHub settings in error messages.
+    required: true
+  org-id:
+    description: Vercel Team ID (team_…), GitHub variable VERCEL_ORG_ID.
+    required: true
+  project-id:
+    description: Vercel Project ID (prj_…), GitHub variable VERCEL_<APP>_PROJECT_ID.
+    required: true
+  token:
+    description: Token limited to this project, GitHub secret VERCEL_<APP>_TOKEN.
+    required: true
+  git-branch:
+    description: Git branch whose previews get the value.
+    required: true
+  database-url:
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Point the Vercel preview at this branch
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        VERCEL_ORG_ID: ${{ inputs.org-id }}
+        VERCEL_PROJECT_ID: ${{ inputs.project-id }}
+        VERCEL_TOKEN: ${{ inputs.token }}
+        GIT_BRANCH: ${{ inputs.git-branch }}   # through env: a branch name is user input
+        DATABASE_URL: ${{ inputs.database-url }}
+      # The CI checkout is not linked to a Vercel project: the ids are passed explicitly, and the URL goes through
+      # stdin so it never appears on a command line.
+      run: |
+        prefix="VERCEL_${APP^^}"
+        fail() { echo "::error::$1 See docs/setup/vercel-ci-token.md"; exit 1; }
+        # Check everything before changing anything. Vercel needs ids, not names: team_… and prj_….
+        [[ "$VERCEL_ORG_ID" == team_* ]] || fail "The GitHub variable VERCEL_ORG_ID must be the Team ID (team_…, Vercel → Team Settings → General), not '$VERCEL_ORG_ID'."
+        [[ "$VERCEL_PROJECT_ID" == prj_* ]] || fail "The GitHub variable ${prefix}_PROJECT_ID must be the Project ID (prj_…, Vercel → project → Settings → General), not '$VERCEL_PROJECT_ID'."
+        [[ -n "$VERCEL_TOKEN" ]] || fail "The GitHub secret ${prefix}_TOKEN is missing."
+        printf '%s' "$DATABASE_URL" | vercel env add DATABASE_URL \
+          --project "$VERCEL_PROJECT_ID" --environment preview --git-branch "$GIT_BRANCH" \
+          --sensitive --force --yes --token "$VERCEL_TOKEN"

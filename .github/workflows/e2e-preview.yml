@@ -1,7 +1,8 @@
 name: E2E on preview
 
-# ADR-009: Playwright runs against every Vercel preview (desktop, tablet, mobile) on the PR's
-# seeded Neon branch. Screenshots are uploaded for Jonathan's review.
+# ADR-009: Playwright runs against every Vercel preview (desktop, tablet, mobile for web) on the PR's seeded Neon
+# branch, through the reusable _e2e.yml. Each Vercel project reports its own deployments, named
+# "Preview – <project>": the job of the app whose preview just finished runs, the other is skipped.
 
 on:
   deployment_status:
@@ -11,34 +12,28 @@ permissions:
   deployments: read
 
 jobs:
-  e2e:
-    # With two Vercel projects in one repo, deployments are named "Preview – <project>".
-    # Only the tenant app (Vercel project "cavepro-web") has end-to-end tests.
+  web:
+    name: Web
     if: >-
       github.event.deployment_status.state == 'success' &&
       startsWith(github.event.deployment.environment, 'Preview') &&
       contains(github.event.deployment.environment, 'cavepro-web')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.deployment.sha }}
-      - uses: jdx/mise-action@v5
-        with:
-          cache: true
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter web exec playwright install --with-deps chromium webkit
-      - run: pnpm test:e2e
-        env:
-          PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.target_url }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
-      - name: Upload screenshots and report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-${{ github.event.deployment.sha }}
-          path: |
-            apps/web/test-results/
-            apps/web/playwright-report/
-          retention-days: 14
+    uses: ./.github/workflows/_e2e.yml
+    with:
+      app: web
+    secrets:
+      vercel-bypass-secret: ${{ secrets.VERCEL_WEB_BYPASS_SECRET }}
+      seed-password: ${{ secrets.SEED_PASSWORD }}
+
+  backoffice:
+    name: Backoffice
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment.environment, 'Preview') &&
+      contains(github.event.deployment.environment, 'cavepro-admin')
+    uses: ./.github/workflows/_e2e.yml
+    with:
+      app: backoffice
+    secrets:
+      vercel-bypass-secret: ${{ secrets.VERCEL_BACKOFFICE_BYPASS_SECRET }}
+      seed-password: ${{ secrets.SEED_PASSWORD }}
