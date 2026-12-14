@@ -16,7 +16,7 @@ const serverEnv = z.object({
   SENTRY_DSN: optional(z.url()),
   // Deployed apps read Vercel Flags with their OIDC token; FLAGS (an SDK key) is only for reading them locally.
   FLAGS: optional(z.string()),
-  // Signs Vercel Toolbar overrides; without it, overrides are ignored.
+  // Not needed on Vercel, which signs Toolbar overrides itself; locally, lets the Toolbar override flags.
   FLAGS_SECRET: optional(z.string()),
 });
 
