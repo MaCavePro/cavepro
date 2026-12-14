@@ -9,7 +9,8 @@
     "./flags": "./src/flags.ts",
     "./rate-limit": "./src/rate-limit.ts",
     "./observability": "./src/observability.ts",
-    "./env": "./src/env.ts"
+    "./env": "./src/env.ts",
+    "./sentry-transport": "./src/sentry-transport.ts"
   },
   "nx": {
     "tags": ["type:shared", "scope:platform"]

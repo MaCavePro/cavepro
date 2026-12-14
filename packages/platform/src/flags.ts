@@ -6,12 +6,13 @@ import type { TenantCtx } from "./context";
 type TenantEntities = { tenant: { id: string } };
 
 /**
- * Where a flag's value comes from. With Vercel Flags configured (FLAGS set, required in production
- * by platform/env), the Vercel adapter. Without it (local dev, a fresh preview), the flag's default,
- * so a missing SDK key never breaks a page.
+ * Where a flag's value comes from. On Vercel, the Vercel adapter, which reads the project's flags with the
+ * deployment's OIDC token (no SDK key needed). Locally, the Vercel adapter only with an SDK key in FLAGS; without
+ * one, the flag's default, so a missing key never breaks a page. If Vercel can't be reached, flags fall back to
+ * their defaults too.
  */
-function source(): Adapter<boolean, TenantEntities> {
-  if (process.env.FLAGS) return vercelAdapter<boolean, TenantEntities>();
+function source<Entities = TenantEntities>(): Adapter<boolean, Entities> {
+  if (process.env.VERCEL || process.env.FLAGS) return vercelAdapter<boolean, Entities>();
   return { decide: ({ defaultValue }) => defaultValue === true };
 }
 
@@ -60,6 +61,22 @@ export const moduleFlags = {
 };
 
 export type Module = keyof typeof moduleFlags;
+
+/**
+ * Operations switches: permanent, global (not per restaurant), turned on or off on Vercel without a deploy.
+ */
+export const opsFlags = {
+  /**
+   * Browser events go to Sentry through the app's /sentry-tunnel route, out of reach of ad blockers, at the cost
+   * of a function call per send. Off: the browser sends to Sentry directly. Read by `sentryTransport`.
+   */
+  sentryTunnel: flag<boolean, undefined>({
+    key: "sentry-tunnel",
+    description: "Send browser events to Sentry through the app (/sentry-tunnel) instead of directly (operations)",
+    adapter: source<undefined>(),
+    defaultValue: false,
+  }),
+};
 
 export function moduleEnabled(ctx: Pick<TenantCtx, "tenantId">, module: Module): Promise<boolean> {
   return moduleFlags[module].run({ identify: { tenant: { id: ctx.tenantId } } });

@@ -29,11 +29,11 @@ describe("assertServerEnv", () => {
 describe("assertServerEnv in production", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("requires Vercel Flags so entitlements are never silently defaulted", () => {
+  it("does without FLAGS and FLAGS_SECRET: deployed apps read Vercel Flags with their OIDC token", () => {
     for (const [key, value] of Object.entries({ ...valid, VERCEL_ENV: "production", FLAGS: "", FLAGS_SECRET: "" })) {
       vi.stubEnv(key, value);
     }
-    expect(() => assertServerEnv()).toThrow(/FLAGS/);
+    expect(() => assertServerEnv()).not.toThrow();
   });
 });
 
@@ -65,8 +65,6 @@ describe("assertServerEnv on a Vercel preview", () => {
       BETTER_AUTH_URL: "",
       VERCEL_ENV: "production",
       VERCEL_URL: "cavepro-web-abc123-team.vercel.app",
-      FLAGS: "x",
-      FLAGS_SECRET: "x",
     })) {
       vi.stubEnv(key, value);
     }
