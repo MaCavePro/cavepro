@@ -35,7 +35,7 @@ pnpm dev                      # web on :3000, backoffice on :3001
 ## One-time service setup
 
 - **Vercel**: two projects from this repo, `cavepro-web` (root `apps/web`) and `cavepro-backoffice` (root `apps/backoffice`,
-  its own domain). Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL` per environment (Preview: the Neon branch `preview`,
+  its own domain). Set `BETTER_AUTH_SECRET` (one per project), `BETTER_AUTH_URL` (Production only: previews use their own address), `DATABASE_URL` per environment (Preview: the Neon branch `preview`,
   which CI keeps migrated and seeded; pull requests that change the database get their own branch); enable Bot Protection
   and BotID; create the module flags `module-cellar`, `module-bar`, `module-cocktails`. Add Jonathan to the team.
 - **GitHub**: secrets `NEON_API_KEY` ([how to create and renew it](docs/setup/neon-ci-key.md)), `CLAUDE_CODE_OAUTH_TOKEN` ([how to create and renew it](docs/setup/claude-ci-token.md)),

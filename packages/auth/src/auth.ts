@@ -1,5 +1,6 @@
 import { db, member } from "@cavepro/db";
 import * as schema from "@cavepro/db/schema";
+import { authBaseURL } from "@cavepro/platform/env";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -8,13 +9,14 @@ import { authOptions } from "./auth-options";
 
 /**
  * Self-hosted Better Auth. Each app (web, backoffice) runs it on its own domain via BETTER_AUTH_URL,
- * so sessions never cross from the tenant app to the backoffice.
+ * so sessions never cross from the tenant app to the backoffice. Vercel previews may leave it unset: they then
+ * accept their own deployment and branch addresses only (authBaseURL).
  * Environment is validated at server start (platform/env, called from instrumentation.ts).
  */
 export const auth = betterAuth({
   ...authOptions,
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: authBaseURL(),
   database: drizzleAdapter(db, { provider: "pg", schema }),
   databaseHooks: {
     session: {
