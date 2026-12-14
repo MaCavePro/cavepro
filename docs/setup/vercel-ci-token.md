@@ -60,8 +60,9 @@ variables** → **Actions**) sous le nom ci-dessus, et réglez les variables au 
 ## Quand les renouveler
 
 - Avant leur date d'expiration.
-- La vérification « Branch, migrate, seed, isolation tests » échoue à l'étape **Point the Vercel previews at this
-  branch** avec `403`, `invalid token`, `expired` ou `Not authorized`. Le message dit quel projet est concerné.
+- La vérification « Web » ou « Backoffice », job « Point the preview at the PR's database », échoue à l'étape
+  **Point the Vercel preview at this branch** avec `403`, `invalid token`, `expired` ou `Not authorized`. Le nom de
+  la vérification dit quel projet est concerné.
 - Leur créateur quitte l'équipe Vercel, ou un projet est recréé (nouvel identifiant `prj_…` : renouvelez le jeton
   de ce projet, qui met aussi la variable à jour).
 - Un jeton a pu être vu par quelqu'un d'autre : renouvelez-le et révoquez l'ancien immédiatement.

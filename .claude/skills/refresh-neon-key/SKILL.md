@@ -1,6 +1,6 @@
 ---
 name: refresh-neon-key
-description: Create or renew NEON_API_KEY (secret) and NEON_PROJECT_ID (variable), which CI's database jobs (ci.yml), pr-closed and agent-branch use to manage Neon branches. Use when asked to set up, refresh or rotate the Neon key, after moving the Neon project to another organization, or when a Neon CI step fails with 401, Unauthorized, invalid API key or "Cannot run interactive auth in CI".
+description: Create or renew NEON_API_KEY (secret) and NEON_PROJECT_ID (variable), which CI's database jobs (ci.yml, web.yml, backoffice.yml), pr-closed and agent-branch use to manage Neon branches. Use when asked to set up, refresh or rotate the Neon key, after moving the Neon project to another organization, or when a Neon CI step fails with 401, Unauthorized, invalid API key or "Cannot run interactive auth in CI".
 allowed-tools: Bash(gh secret list:*), Bash(gh variable list:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(gh pr list:*), Bash(neonctl projects list:*), Bash(neonctl projects get:*), Bash(neonctl api-keys list:*)
 ---
 

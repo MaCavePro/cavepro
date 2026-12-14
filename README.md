@@ -42,7 +42,7 @@ pnpm dev                      # web on :3000, backoffice on :3001
   `VERCEL_WEB_TOKEN`, `VERCEL_BACKOFFICE_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
   `PREVIEW_BETTER_AUTH_SECRET`, `SEED_PASSWORD`; variables `NEON_PROJECT_ID`, `VERCEL_ORG_ID` (the Team ID, `team_…`), `VERCEL_WEB_PROJECT_ID`,
   `VERCEL_BACKOFFICE_PROJECT_ID`.
-  Label `security`. Protect `main`: require the check **CI result** (the other CI jobs are skipped when unaffected), CODEOWNERS review
+  Label `security`. Protect `main`: require the checks **CI result**, **Web / Result** and **Backoffice / Result** (the other jobs are skipped when unaffected), CODEOWNERS review
   and one approval.
 - **Sentry**: `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_BACKOFFICE_PROJECT`, `SENTRY_AUTH_TOKEN` on Vercel; DSNs per app.
 - **Backoffice admins**: sign up on the web app, then set `role = 'admin'` on the user (Better Auth admin plugin);

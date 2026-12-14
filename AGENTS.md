@@ -79,9 +79,11 @@ never skip hooks with `HK=0` or `--no-verify`.
 ## Before opening a PR
 
 `pnpm affected` (lint, types, tests and migration checks of what changed).
-CI runs only what Nx says the change affects: shared packages, one job per affected app, and, when a database project
-(`db:migrate` or `test:isolation` target) is affected, the PR's own Neon branch (`pr-<number>`: migrate, seed,
-`pnpm test:isolation`). Other previews use the shared `preview` branch. Playwright runs on every web preview. The AI reviewer posts a plain-French report for Jonathan; Bastien reviews CODEOWNERS paths.
+CI runs only what Nx says the change affects. `ci.yml` checks the repository and the shared packages, and, when a
+database project (`db:migrate` or `test:isolation` target) is affected, the PR's own Neon branch (`pr-<number>`:
+migrate, seed, `pnpm test:isolation`). Each app has its own workflow (`web.yml`, `backoffice.yml`, built on the
+reusable `_app.yml` and the composite actions in `.github/actions/`): lint, types, tests and build when the app is
+affected, and its preview pointed at `pr-<number>`. Other previews use the shared `preview` branch. Playwright runs on every web preview. The AI reviewer posts a plain-French report for Jonathan; Bastien reviews CODEOWNERS paths.
 
 It then migrates and seeds the PR's Neon branch (`pr-<number>`), runs `pnpm test:isolation`, and Playwright on the
 Vercel preview. The AI reviewer posts a plain-French report for Jonathan; Bastien reviews CODEOWNERS paths.

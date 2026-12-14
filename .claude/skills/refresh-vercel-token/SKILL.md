@@ -1,6 +1,6 @@
 ---
 name: refresh-vercel-token
-description: Create or renew the Vercel tokens VERCEL_WEB_TOKEN and VERCEL_BACKOFFICE_TOKEN (secrets) with the VERCEL_ORG_ID, VERCEL_WEB_PROJECT_ID and VERCEL_BACKOFFICE_PROJECT_ID variables, which CI uses to point a pull request's Vercel previews at its database branch. Use when asked to set up, refresh or rotate a Vercel token, when one is about to expire, when a Vercel project or the team changes, or when the step "Point the Vercel previews at this branch" fails with 403, invalid token, expired, Not authorized or a missing VERCEL_* setting.
+description: Create or renew the Vercel tokens VERCEL_WEB_TOKEN and VERCEL_BACKOFFICE_TOKEN (secrets) with the VERCEL_ORG_ID, VERCEL_WEB_PROJECT_ID and VERCEL_BACKOFFICE_PROJECT_ID variables, which CI uses to point a pull request's Vercel previews at its database branch. Use when asked to set up, refresh or rotate a Vercel token, when one is about to expire, when a Vercel project or the team changes, or when the step "Point the Vercel preview at this branch" (workflows Web and Backoffice) fails with 403, invalid token, expired, Not authorized or a missing VERCEL_* setting.
 allowed-tools: Bash(gh secret list:*), Bash(gh variable list:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(gh pr list:*), Bash(vercel whoami:*), Bash(vercel tokens list:*)
 ---
 
@@ -23,12 +23,12 @@ the user it is exposed: create a new one and revoke the shown one.
 ## 1. Diagnose (when a check failed)
 
 ```sh
-gh run list -R MaCavePro/cavepro --workflow ci.yml --limit 5
+gh run list -R MaCavePro/cavepro --workflow web.yml --limit 5         # or backoffice.yml
 gh run view <id> -R MaCavePro/cavepro --log-failed
 ```
 
-Only a failure in the step **Point the Vercel previews at this branch** is for this skill. Its error names the
-setting at fault (a missing secret, an id in the wrong format) or the project Vercel refused (403, `invalid token`,
+Only a failure in the step **Point the Vercel preview at this branch** is for this skill. The workflow (Web or
+Backoffice) tells which app; its error names the setting at fault (a missing secret, an id in the wrong format) or the project Vercel refused (403, `invalid token`,
 `expired`, `Not authorized`): renew only that app's token. Anything else (Neon, migrations, tests): report what the
 log says and stop. A Neon error belongs to `/refresh-neon-key`.
 
@@ -58,8 +58,8 @@ the secret, the new token is unused: ask before revoking it with the command it 
 
 1. `gh secret list -R MaCavePro/cavepro` and `gh variable list -R MaCavePro/cavepro`: the renewed secrets updated a
    few minutes ago, and the variables have the ids the user gave.
-2. If a pull request that changes the database is open, re-run its latest CI run (`gh run rerun <id> --failed
-   -R MaCavePro/cavepro`) and check that the step **Point the Vercel previews at this branch** passes. Otherwise say
+2. If a pull request that changes the database is open, re-run its latest Web and Backoffice runs (`gh run rerun <id>
+   --failed -R MaCavePro/cavepro`) and check that the step **Point the Vercel preview at this branch** passes. Otherwise say
    the tokens will be used by the next such pull request.
 3. Older tokens: `vercel tokens list`. If older `github-ci-web`, `github-ci-backoffice` or `github-ci` tokens exist,
    ask whether to revoke them. Only after the check above, and with their go-ahead, give them
