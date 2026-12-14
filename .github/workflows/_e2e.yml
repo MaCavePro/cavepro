@@ -1,0 +1,63 @@
+name: E2E
+
+# Reusable: Playwright against one app's Vercel preview, called by e2e-preview.yml once that preview is deployed.
+# Screenshots and the report are uploaded for Jonathan's review.
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Nx project of the app (web, backoffice); its test:e2e target runs.
+        type: string
+        required: true
+    secrets:
+      vercel-bypass-secret:
+        description: >-
+          The app's Vercel "Protection Bypass for Automation" secret (one per Vercel project), GitHub secret
+          VERCEL_<APP>_BYPASS_SECRET. Lets Playwright through the previews' login.
+      seed-password:
+        description: Password of the demo accounts.
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  NX_NO_CLOUD: "true"
+
+jobs:
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-latest
+    steps:
+      - name: Settings
+        env:
+          APP: ${{ inputs.app }}
+          BYPASS: ${{ secrets.vercel-bypass-secret }}
+        # Without it every test lands on Vercel's login page and times out: say so plainly instead.
+        run: |
+          [[ -n "$BYPASS" ]] || { echo "::error::The GitHub secret VERCEL_${APP^^}_BYPASS_SECRET is missing. See docs/setup/vercel-ci-token.md"; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: ./.github/actions/setup
+      - name: Browsers
+        env:
+          APP: ${{ inputs.app }}
+        run: pnpm --filter "$APP" exec playwright install --with-deps chromium webkit
+      - name: End-to-end tests
+        env:
+          APP: ${{ inputs.app }}
+          PLAYWRIGHT_BASE_URL: ${{ github.event.deployment_status.target_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.vercel-bypass-secret }}
+          SEED_PASSWORD: ${{ secrets.seed-password }}
+        run: pnpm exec nx run "$APP:test:e2e"
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ inputs.app }}-${{ github.event.deployment.sha }}
+          path: |
+            apps/${{ inputs.app }}/test-results/
+            apps/${{ inputs.app }}/playwright-report/
+          retention-days: 14

@@ -13,7 +13,7 @@ automatique crée une copie de la base pour cette PR, puis indique aux deux aper
 | `VERCEL_WEB_TOKEN` | Secret | Un jeton Vercel **limité au projet web**, avec une date d'expiration |
 | `VERCEL_BACKOFFICE_TOKEN` | Secret | Un jeton Vercel **limité au projet backoffice**, avec une date d'expiration |
 
-Les tests de bout en bout utilisent aussi `VERCEL_AUTOMATION_BYPASS_SECRET` : voir
+Les tests de bout en bout utilisent aussi `VERCEL_WEB_BYPASS_SECRET` et `VERCEL_BACKOFFICE_BYPASS_SECRET` : voir
 [plus bas](#secret-de-contournement-pour-les-tests).
 
 ## Bon à savoir
@@ -69,13 +69,27 @@ variables** → **Actions**) sous le nom ci-dessus, et réglez les variables au 
 
 ## Secret de contournement pour les tests
 
-Les aperçus Vercel sont protégés par mot de passe. Pour que les tests de bout en bout puissent les ouvrir, Vercel
-fournit un secret de contournement :
+Les aperçus Vercel ne s'ouvrent qu'aux membres de l'équipe Vercel connectés. Pour que les tests de bout en bout
+puissent les ouvrir, chaque projet Vercel fournit son propre secret de contournement. Il en faut donc deux :
 
-1. Vercel → projet web → **Settings** → **Deployment Protection** → **Protection Bypass for Automation** → créer le
+| Projet Vercel | Secret GitHub |
+| --- | --- |
+| `cavepro-web` | `VERCEL_WEB_BYPASS_SECRET` |
+| `cavepro-admin` | `VERCEL_BACKOFFICE_BYPASS_SECRET` |
+
+Pour chacun :
+
+1. Vercel → le projet → **Settings** → **Deployment Protection** → **Protection Bypass for Automation** → créer le
    secret.
-2. Copiez-le directement dans GitHub, **Settings** → **Secrets and variables** → **Actions** →
-   `VERCEL_AUTOMATION_BYPASS_SECRET`, ou avec `gh secret set VERCEL_AUTOMATION_BYPASS_SECRET -R MaCavePro/cavepro`
-   (collez-le quand la commande le demande).
+2. Copiez-le directement dans GitHub, **Settings** → **Secrets and variables** → **Actions**, sous le nom du
+   tableau, ou avec `gh secret set VERCEL_WEB_BYPASS_SECRET -R MaCavePro/cavepro` (collez-le quand la commande le
+   demande ; même chose avec `VERCEL_BACKOFFICE_BYPASS_SECRET`).
+
+Sans lui, la vérification « E2E on preview » de l'application échoue tout de suite à l'étape **Settings**, avec le
+nom du secret manquant. L'ancien secret unique `VERCEL_AUTOMATION_BYPASS_SECRET` ne sert plus.
+
+Les tests de l'administration ne démarrent que si son projet Vercel signale ses déploiements à GitHub (déploiements
+« Preview – cavepro-admin » dans l'onglet **Deployments** du dépôt). S'il n'y en a aucun, vérifiez dans Vercel →
+`cavepro-admin` → **Settings** → **Git** que les événements de déploiement vers GitHub sont activés.
 
 Il n'expire pas. Renouvelez-le seulement s'il a pu être vu : Vercel permet de le régénérer au même endroit.

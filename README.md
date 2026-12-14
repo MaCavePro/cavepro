@@ -39,7 +39,7 @@ pnpm dev                      # web on :3000, backoffice on :3001
   which CI keeps migrated and seeded; pull requests that change the database get their own branch); enable Bot Protection
   and BotID; create the module flags `module-cellar`, `module-bar`, `module-cocktails`. Add Jonathan to the team.
 - **GitHub**: secrets `NEON_API_KEY` ([how to create and renew it](docs/setup/neon-ci-key.md)), `CLAUDE_CODE_OAUTH_TOKEN` ([how to create and renew it](docs/setup/claude-ci-token.md)),
-  `VERCEL_WEB_TOKEN`, `VERCEL_BACKOFFICE_TOKEN` and `VERCEL_AUTOMATION_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
+  `VERCEL_WEB_TOKEN`, `VERCEL_BACKOFFICE_TOKEN`, `VERCEL_WEB_BYPASS_SECRET` and `VERCEL_BACKOFFICE_BYPASS_SECRET` ([how to create and renew them](docs/setup/vercel-ci-token.md)),
   `PREVIEW_BETTER_AUTH_SECRET`, `SEED_PASSWORD`; variables `NEON_PROJECT_ID`, `VERCEL_ORG_ID` (the Team ID, `team_…`), `VERCEL_WEB_PROJECT_ID`,
   `VERCEL_BACKOFFICE_PROJECT_ID`.
   Label `security`. Protect `main`: require the checks **CI result**, **Web / Result** and **Backoffice / Result** (the other jobs are skipped when unaffected), CODEOWNERS review
