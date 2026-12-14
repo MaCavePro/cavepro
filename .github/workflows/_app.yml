@@ -1,0 +1,97 @@
+name: App
+
+# Reusable: the checks of one app, called by web.yml and backoffice.yml. Nx decides what runs:
+#   plan      is this app affected (itself or a package it uses)? Is a database project?
+#   check     lint, types, tests and build of the app, when it is affected
+#   preview   pull requests affecting a database project: this app's Vercel previews of the PR's Git branch use the
+#             PR's Neon branch pr-<number> (created if needed; ci.yml migrates and seeds it).
+#   result    the check to require in branch protection: skipped jobs count as passed.
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Nx project of the app (web, backoffice).
+        type: string
+        required: true
+      vercel-project-id:
+        description: The app's Vercel Project ID (prj_…).
+        type: string
+        default: ""
+    secrets:
+      vercel-token:
+        description: Token limited to the app's Vercel project.
+      neon-api-key:
+        description: Neon API key, to find the PR's database copy.
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  NX_NO_CLOUD: "true"
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      affected: ${{ contains(fromJSON(steps.nx.outputs.projects), inputs.app) }}
+      database: ${{ steps.nx.outputs.database }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/nx-affected
+        id: nx
+
+  check:
+    name: Lint, types, tests, build
+    needs: plan
+    if: needs.plan.outputs.affected == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - env:
+          APP: ${{ inputs.app }}
+        run: pnpm exec nx run-many -t lint typecheck test build --projects="$APP"
+
+  preview:
+    name: Point the preview at the PR's database
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
+      - uses: ./.github/actions/neon-branch
+        id: neon
+        with:
+          branch: pr-${{ github.event.pull_request.number }}
+          neon-api-key: ${{ secrets.neon-api-key }}
+          neon-project-id: ${{ vars.NEON_PROJECT_ID }}
+      - uses: ./.github/actions/vercel-preview-database
+        with:
+          app: ${{ inputs.app }}
+          org-id: ${{ vars.VERCEL_ORG_ID }}
+          project-id: ${{ inputs.vercel-project-id }}
+          token: ${{ secrets.vercel-token }}
+          git-branch: ${{ github.head_ref }}
+          database-url: ${{ steps.neon.outputs.url }}
+
+  result:
+    name: Result
+    needs: [plan, check, preview]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/all-passed
+        with:
+          results: ${{ join(needs.*.result, ' ') }}

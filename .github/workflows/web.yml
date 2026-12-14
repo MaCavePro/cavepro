@@ -1,0 +1,26 @@
+name: Web
+
+# Checks of the tenant app (apps/web), through the reusable _app.yml. Branch protection requires "Web / Result".
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    uses: ./.github/workflows/_app.yml
+    with:
+      app: web
+      vercel-project-id: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+    secrets:
+      vercel-token: ${{ secrets.VERCEL_WEB_TOKEN }}
+      neon-api-key: ${{ secrets.NEON_API_KEY }}
