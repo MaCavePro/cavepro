@@ -4,7 +4,7 @@ name: CI
 # on the reusable _app.yml). Nx decides what runs: the plan job lists the projects a change affects (dependents
 # included), then each later job runs only if something it covers is affected.
 #   plan              repository hygiene, commit messages, generated files, then what the change affects
-#   packages          lint, types, tests and migration checks of the affected shared packages
+#   packages          lint, types, tests and migration checks of the affected shared packages, in parallel
 #   database          pull requests affecting a database project (target db:migrate or test:isolation): Neon branch
 #                     pr-<number>, migrate, seed, tenant isolation. Each app workflow points its previews at it.
 #   preview-database  on main, keeps the shared Neon branch `preview` migrated and seeded: previews of pull requests
@@ -59,21 +59,29 @@ jobs:
         id: nx
 
   packages:
-    name: Shared packages
+    name: "Shared packages: ${{ matrix.name }}"
     needs: plan
     if: needs.plan.outputs.packages == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint, targets: lint }
+          - { name: Types, targets: typecheck }
+          - { name: Tests, targets: test }
+          - { name: Migrations, targets: db:lint db:check }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      - name: Lint, types, tests, migration checks
-        env:
+      - env:
           SELECTION: ${{ needs.plan.outputs.selection }}
+          TARGETS: ${{ matrix.targets }}
         # The apps are checked by their own workflows.
         run: |
-          targets=(lint typecheck test db:lint db:check)
+          read -ra targets <<<"$TARGETS"
           read -ra selection <<<"${SELECTION#--affected }"
           if [ -n "$SELECTION" ]; then
             pnpm exec nx affected -t "${targets[@]}" "${selection[@]}" --exclude=web,backoffice

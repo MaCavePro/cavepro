@@ -2,7 +2,8 @@ name: App
 
 # Reusable: the checks of one app, called by web.yml and backoffice.yml. Nx decides what runs:
 #   plan      is this app affected (itself or a package it uses)? Is a database project?
-#   check     lint, types, tests and build of the app, when it is affected
+#   checks    lint, types and tests of the app, in parallel, when it is affected
+#   build     the app's production build, once the three checks passed
 #   preview   pull requests affecting a database project: this app's Vercel previews of the PR's Git branch use the
 #             PR's Neon branch pr-<number> (created if needed; ci.yml migrates and seeds it).
 #   result    the check to require in branch protection: skipped jobs count as passed.
@@ -46,17 +47,37 @@ jobs:
       - uses: ./.github/actions/nx-affected
         id: nx
 
-  check:
-    name: Lint, types, tests, build
+  checks:
+    name: ${{ matrix.name }}
     needs: plan
     if: needs.plan.outputs.affected == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint, target: lint }
+          - { name: Types, target: typecheck }
+          - { name: Tests, target: test }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - env:
           APP: ${{ inputs.app }}
-        run: pnpm exec nx run-many -t lint typecheck test build --projects="$APP"
+          TARGET: ${{ matrix.target }}
+        # run-many, not run: an app without this target (no unit tests yet) passes instead of failing.
+        run: pnpm exec nx run-many -t "$TARGET" --projects="$APP"
+
+  build:
+    name: Build
+    needs: [plan, checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - env:
+          APP: ${{ inputs.app }}
+        run: pnpm exec nx run "$APP:build"
 
   preview:
     name: Point the preview at the PR's database
@@ -85,7 +106,7 @@ jobs:
 
   result:
     name: Result
-    needs: [plan, check, preview]
+    needs: [plan, checks, build, preview]
     if: always()
     runs-on: ubuntu-latest
     steps:
