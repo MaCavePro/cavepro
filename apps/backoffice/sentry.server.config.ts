@@ -8,5 +8,5 @@ Sentry.init({
   tracesSampleRate: process.env.VERCEL_ENV === "production" ? 0.2 : 1.0,
   // Never send personal data: tag events with tenant_id / user_role instead.
   dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
-  integrations: [Sentry.serveTunnelIntegration(), Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
+  integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
 });

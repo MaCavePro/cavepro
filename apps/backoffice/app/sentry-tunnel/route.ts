@@ -1,4 +1,4 @@
-// Sentry's managed tunnel: the browser SDK (`tunnel: true`) sends its events to this app instead of Sentry, so ad
-// blockers can't drop them, and this route forwards them to Sentry without the request's cookies. withSentryConfig
-// rewrites envelope requests here; it only accepts the DSN of this app's server SDK (serveTunnelIntegration).
+// Forwards browser events to Sentry, without the request's cookies, when the `sentry-tunnel` flag is on
+// (packages/platform/src/sentry-transport.ts): ad blockers can't drop them on the app's own domain. It only accepts
+// envelopes for the DSN of this app's server SDK.
 export { POST } from "@sentry/nextjs/tunnel";
