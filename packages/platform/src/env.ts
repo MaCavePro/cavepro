@@ -14,16 +14,15 @@ const serverEnv = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: optional(z.url()),
   SENTRY_DSN: optional(z.url()),
+  // Deployed apps read Vercel Flags with their OIDC token; FLAGS (an SDK key) is only for reading them locally.
   FLAGS: optional(z.string()),
+  // Signs Vercel Toolbar overrides; without it, overrides are ignored.
   FLAGS_SECRET: optional(z.string()),
 });
 
-/** Production must read real flag values; elsewhere flags fall back to their defaults. */
-const productionEnv = serverEnv.extend({ FLAGS: z.string().min(1), FLAGS_SECRET: z.string().min(1) });
-
 /** Called once at server start (instrumentation.ts). Lists every missing or invalid variable. */
 export function assertServerEnv() {
-  const schema = (process.env.VERCEL_ENV === "production" ? productionEnv : serverEnv).superRefine((env, ctx) => {
+  const schema = serverEnv.superRefine((env, ctx) => {
     if (!env.BETTER_AUTH_URL && !isVercelPreview(process.env)) {
       ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_URL"], message: "Required outside Vercel previews" });
     }

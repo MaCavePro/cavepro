@@ -6,12 +6,13 @@ import type { TenantCtx } from "./context";
 type TenantEntities = { tenant: { id: string } };
 
 /**
- * Where a flag's value comes from. With Vercel Flags configured (FLAGS set, required in production
- * by platform/env), the Vercel adapter. Without it (local dev, a fresh preview), the flag's default,
- * so a missing SDK key never breaks a page.
+ * Where a flag's value comes from. On Vercel, the Vercel adapter, which reads the project's flags with the
+ * deployment's OIDC token (no SDK key needed). Locally, the Vercel adapter only with an SDK key in FLAGS; without
+ * one, the flag's default, so a missing key never breaks a page. If Vercel can't be reached, flags fall back to
+ * their defaults too.
  */
 function source<Entities = TenantEntities>(): Adapter<boolean, Entities> {
-  if (process.env.FLAGS) return vercelAdapter<boolean, Entities>();
+  if (process.env.VERCEL || process.env.FLAGS) return vercelAdapter<boolean, Entities>();
   return { decide: ({ defaultValue }) => defaultValue === true };
 }
 
