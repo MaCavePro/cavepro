@@ -4,6 +4,7 @@ hk = "2.16.0"
 neonctl = "9.3.2"
 node = "26.15.0"
 pnpm = "12.29.0"
+"github:getsentry/toolkit" = { version = "4.8.0", version_prefix = "cli@" }
 vercel = "69.1.0"
 
 [env]
