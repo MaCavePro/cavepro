@@ -4,6 +4,7 @@ import { initBotId } from "botid/client/core";
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "development",
+  initialScope: { tags: { git_branch: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF ?? "local" } },
   tracesSampleRate: 1.0,
   dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
 });
