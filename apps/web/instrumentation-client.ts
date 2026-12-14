@@ -4,6 +4,7 @@ import { BOTID_PROTECTED_AUTH_PATHS } from "./lib/botid";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  tunnel: true,
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "development",
   initialScope: { tags: { git_branch: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF ?? "local" } },
   tracesSampleRate: process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? 0.2 : 1.0,
