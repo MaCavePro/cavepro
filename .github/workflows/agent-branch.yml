@@ -23,7 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
       - run: |
           if neonctl roles get agent_readonly --branch main --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1; then
             echo "::error::Role agent_readonly exists on main. Agents must only reach the anonymised nightly branch."
@@ -37,7 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
       - name: Recreate the branch from main
         run: |
           neonctl branches delete agent-nightly --project-id "$NEON_PROJECT_ID" >/dev/null 2>&1 || true
