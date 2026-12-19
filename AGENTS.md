@@ -38,6 +38,7 @@ Use these root scripts; do not call drizzle-kit, squawk, better-auth or shadcn d
 | Migration from schema changes | `pnpm db:generate` then `pnpm db:lint` |
 | Apply migrations / demo data | `pnpm db:migrate` / `pnpm db:seed` (dev branch only) |
 | Real restaurant (any database, production included) | `pnpm admin:create-restaurant --slug <slug> --name … [--locale fr] [--time-zone Europe/Paris]` |
+| Real account in that restaurant | `pnpm admin:create-user --email … --name … --restaurant <slug> [--role owner\|sommelier\|server]`, password on stdin or typed hidden |
 | Tenant isolation | `pnpm test:isolation` (migrates first; dev branch only) |
 | Auth tables after editing auth-options | `pnpm auth:generate` |
 | shadcn component | `pnpm ui:add <name>` |
