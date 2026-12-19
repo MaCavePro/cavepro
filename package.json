@@ -27,6 +27,7 @@
     "db:check": "nx run @cavepro/db:db:check",
     "db:studio": "nx run @cavepro/db:db:studio",
     "auth:generate": "nx run @cavepro/auth:auth:generate",
+    "admin:create-restaurant": "pnpm --filter backoffice admin:create-restaurant",
     "ui:add": "pnpm --filter @cavepro/ui exec shadcn add",
     "g:table": "nx g @cavepro/tools:table",
     "g:command": "nx g @cavepro/tools:command",
